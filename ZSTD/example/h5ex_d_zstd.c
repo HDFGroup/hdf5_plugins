@@ -30,8 +30,8 @@
 #define DIM1            1024
 #define NUM_IMAGES      2
 #define CHUNK0          1
-#define CHUNK1          (DIM0/2)
-#define CHUNK2          (DIM1/2)
+#define CHUNK1          (DIM0 / 2)
+#define CHUNK2          (DIM1 / 2)
 #define H5Z_FILTER_ZSTD 32015
 
 int
