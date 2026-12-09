@@ -4,8 +4,8 @@ GROUP "/" {
       DATATYPE  H5T_STD_U8LE
       DATASPACE  SIMPLE { ( 2, 512, 1024 ) / ( 2, 512, 1024 ) }
       STORAGE_LAYOUT {
-         CHUNKED ( 1, 512, 1024 )
-         SIZE XXX (1664.XXXX:1 COMPRESSION)
+         CHUNKED ( 1, 256, 512 )
+         SIZE XXX (469.XXXX:1 COMPRESSION)
       }
       FILTERS {
          USER_DEFINED_FILTER {

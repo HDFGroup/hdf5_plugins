@@ -30,8 +30,8 @@
 #define DIM1            1024
 #define NUM_IMAGES      2
 #define CHUNK0          1
-#define CHUNK1          DIM0
-#define CHUNK2          DIM1
+#define CHUNK1          (DIM0/2)
+#define CHUNK2          (DIM1/2)
 #define H5Z_FILTER_ZSTD 32015
 
 int
@@ -68,6 +68,12 @@ main(void)
     for (i = 0; i < data_size; i++) {
         wdata[i] = i;
     }
+
+    /* Enable using 4 concurrent threads if using a version of HDF5 that supports this feature */
+#if H5_VERSION_GE(2, 3, 0)
+    if (H5TSset_internal_threads(4) < 0)
+        goto done;
+#endif /* H5_VERSION_GE */
 
     /*
      * Create a new file using the default properties.
