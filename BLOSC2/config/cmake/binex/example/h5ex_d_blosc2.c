@@ -62,6 +62,14 @@ main(void)
         for (j = 0; j < DIM1; j++)
             wdata[i][j] = i * j - j;
 
+            /* Enable using 4 concurrent threads if using a version of HDF5 that supports this feature.
+             * The optimal number of threads will depend on the machine running the code, the dataset's
+             * chunk size and shape, and the access pattern. */
+#if H5_VERSION_GE(2, 3, 0)
+    if (H5TSset_internal_threads(4) < 0)
+        goto done;
+#endif /* H5_VERSION_GE */
+
     /*
      * Create a new file using the default properties.
      */
