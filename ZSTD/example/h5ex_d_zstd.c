@@ -71,7 +71,10 @@ main(void)
 
     /* Enable using 4 concurrent threads if using a version of HDF5 that supports this feature.
      * The optimal number of threads will depend on the machine running the code, the dataset's
-     * chunk size and shape, and the access pattern. */
+     * chunk size and shape, and the access pattern. Note that this is separate from zstd's
+     * internal threads that can be enabled by setting ZSTD_c_nbWorkers. HDF5's threads process
+     * multiple chunks simultaneously, one thread per chunk, while zstd's threads share the
+     * computation within a single chunk. */
 #if H5_VERSION_GE(2, 3, 0)
     if (H5TSset_internal_threads(4) < 0)
         goto done;
