@@ -8,15 +8,20 @@
  * Each compressed chunk is a pcodec "standalone" file, so a chunk read out
  * with H5Dread_chunk can be decompressed by any pcodec implementation.
  *
- * cd_values layout (8 values after set_local):
+ * cd_values layout (8 + chunk rank values after set_local):
  *   [0] compression level, 0-12 (default 8).                 User-set, optional.
  *   [1] max elements per pcodec page, 0 = library default.   User-set, optional.
- *   [2] filter format revision (currently 1).                Set by set_local.
- *   [3] pcodec dtype code (PCO_TYPE_* in cpcodec.h).         Set by set_local.
- *   [4] element size in bytes.                               Set by set_local.
- *   [5] dataset byte order: 0 = little, 1 = big endian.      Set by set_local.
- *   [6] number of elements per chunk, low 32 bits.           Set by set_local.
- *   [7] number of elements per chunk, high 32 bits.          Set by set_local.
+ *   [2] axis to compress along: 0 = the chunk as stored      User-set, optional.
+ *       (C order, default); k > 0 = make chunk dimension
+ *       k-1 the contiguous one before compressing. For
+ *       (time, channel) data, 1 compresses each channel's
+ *       samples as one run.
+ *   [3] filter format revision (currently 1).                Set by set_local.
+ *   [4] pcodec dtype code (PCO_TYPE_* in cpcodec.h).         Set by set_local.
+ *   [5] element size in bytes.                               Set by set_local.
+ *   [6] dataset byte order: 0 = little, 1 = big endian.      Set by set_local.
+ *   [7] chunk rank (number of dimensions).                   Set by set_local.
+ *   [8...] chunk dimensions, slowest-varying first.          Set by set_local.
  */
 
 #include <stdint.h>
@@ -35,7 +40,9 @@
 #endif
 
 #define H5Z_PCODEC_FORMAT_REV    1
-#define H5Z_PCODEC_NPARAMS       8
+#define H5Z_PCODEC_NUSER         3 /* user-settable values */
+#define H5Z_PCODEC_NFIXED        8 /* values before the chunk dimensions */
+#define H5Z_PCODEC_MAX_NPARAMS   (H5Z_PCODEC_NFIXED + H5S_MAX_RANK)
 #define H5Z_PCODEC_DEFAULT_LEVEL 8
 #define H5Z_PCODEC_MAX_LEVEL     12
 
@@ -168,12 +175,11 @@ static herr_t
 H5Z_pcodec_set_local(hid_t dcpl_id, hid_t type_id, hid_t space_id)
 {
     unsigned int  flags;
-    size_t        nelmts = H5Z_PCODEC_NPARAMS;
-    unsigned int  values[H5Z_PCODEC_NPARAMS];
-    unsigned int  out[H5Z_PCODEC_NPARAMS];
+    size_t        nelmts = H5Z_PCODEC_MAX_NPARAMS;
+    unsigned int  values[H5Z_PCODEC_MAX_NPARAMS];
+    unsigned int  out[H5Z_PCODEC_MAX_NPARAMS];
     hsize_t       chunk_dims[H5S_MAX_RANK];
     int           ndims, i;
-    uint64_t      chunk_nelmts = 1;
     size_t        elsize;
     unsigned char dtype;
 
@@ -189,8 +195,6 @@ H5Z_pcodec_set_local(hid_t dcpl_id, hid_t type_id, hid_t space_id)
         PUSH_ERR("H5Z_pcodec_set_local", H5E_CANTGET, "pcodec filter needs a chunked dataset");
         return -1;
     }
-    for (i = 0; i < ndims; i++)
-        chunk_nelmts *= (uint64_t)chunk_dims[i];
 
     if (0 == (dtype = pcodec_dtype_from_h5(type_id, &elsize))) {
         PUSH_ERR("H5Z_pcodec_set_local", H5E_BADTYPE, "unsupported datatype for pcodec filter");
@@ -201,14 +205,21 @@ H5Z_pcodec_set_local(hid_t dcpl_id, hid_t type_id, hid_t space_id)
     if (out[0] > H5Z_PCODEC_MAX_LEVEL)
         out[0] = H5Z_PCODEC_MAX_LEVEL;
     out[1] = (nelmts > 1) ? values[1] : 0;
-    out[2] = H5Z_PCODEC_FORMAT_REV;
-    out[3] = dtype;
-    out[4] = (unsigned int)elsize;
-    out[5] = (elsize > 1 && H5Tget_order(type_id) == H5T_ORDER_BE) ? 1 : 0;
-    out[6] = (unsigned int)(chunk_nelmts & 0xFFFFFFFFu);
-    out[7] = (unsigned int)(chunk_nelmts >> 32);
+    out[2] = (nelmts > 2) ? values[2] : 0;
+    if (out[2] > (unsigned int)ndims) {
+        PUSH_ERR("H5Z_pcodec_set_local", H5E_BADVALUE,
+                 "pcodec axis parameter is larger than the number of chunk dimensions");
+        return -1;
+    }
+    out[3] = H5Z_PCODEC_FORMAT_REV;
+    out[4] = dtype;
+    out[5] = (unsigned int)elsize;
+    out[6] = (elsize > 1 && H5Tget_order(type_id) == H5T_ORDER_BE) ? 1 : 0;
+    out[7] = (unsigned int)ndims;
+    for (i = 0; i < ndims; i++)
+        out[H5Z_PCODEC_NFIXED + i] = (unsigned int)chunk_dims[i]; /* chunk dims are < 2^32 */
 
-    if (H5Pmodify_filter(dcpl_id, H5Z_FILTER_PCODEC, flags, H5Z_PCODEC_NPARAMS, out) < 0) {
+    if (H5Pmodify_filter(dcpl_id, H5Z_FILTER_PCODEC, flags, (size_t)(H5Z_PCODEC_NFIXED + ndims), out) < 0) {
         PUSH_ERR("H5Z_pcodec_set_local", H5E_CANTSET, "can't set pcodec filter parameters");
         return -1;
     }
@@ -238,6 +249,89 @@ byteswap_inplace(void *data, size_t n, size_t elsize)
         }
 }
 
+/* Treat src as `outer` slabs of rows x cols elements and write each slab
+ * transposed (cols x rows) to dst. Moving chunk dimension k to the end is
+ * this with outer = product of dims before k, rows = dims[k] and cols =
+ * product of dims after k; the inverse swaps rows and cols. */
+#define PCODEC_TILE 32
+#define PCODEC_TRANSPOSE_T(T)                                                                                \
+    do {                                                                                                     \
+        const T *s = (const T *)src;                                                                         \
+        T       *d = (T *)dst;                                                                               \
+        for (o = 0; o < outer; o++, s += rows * cols, d += rows * cols)                                      \
+            for (r0 = 0; r0 < rows; r0 += PCODEC_TILE)                                                       \
+                for (c0 = 0; c0 < cols; c0 += PCODEC_TILE) {                                                 \
+                    size_t r1 = r0 + PCODEC_TILE < rows ? r0 + PCODEC_TILE : rows;                           \
+                    size_t c1 = c0 + PCODEC_TILE < cols ? c0 + PCODEC_TILE : cols;                           \
+                    for (r = r0; r < r1; r++)                                                                \
+                        for (c = c0; c < c1; c++)                                                            \
+                            d[c * rows + r] = s[r * cols + c];                                               \
+                }                                                                                            \
+    } while (0)
+
+static void
+transpose_slabs(const void *src, void *dst, size_t outer, size_t rows, size_t cols, size_t elsize)
+{
+    size_t o, r0, c0, r, c;
+
+    switch (elsize) {
+        case 1:
+            PCODEC_TRANSPOSE_T(uint8_t);
+            break;
+        case 2:
+            PCODEC_TRANSPOSE_T(uint16_t);
+            break;
+        case 4:
+            PCODEC_TRANSPOSE_T(uint32_t);
+            break;
+        case 8:
+            PCODEC_TRANSPOSE_T(uint64_t);
+            break;
+        default: {
+            const unsigned char *s = (const unsigned char *)src;
+            unsigned char       *d = (unsigned char *)dst;
+            for (o = 0; o < outer; o++, s += rows * cols * elsize, d += rows * cols * elsize)
+                for (r = 0; r < rows; r++)
+                    for (c = 0; c < cols; c++)
+                        memcpy(d + (c * rows + r) * elsize, s + (r * cols + c) * elsize, elsize);
+        }
+    }
+}
+
+/* Work out the slab shape for the axis parameter. Returns 1 if the chunk
+ * needs reordering, 0 if not (axis off, or the reorder is a no-op), and -1
+ * if the stored chunk shape is invalid. *nelmts gets the chunk's element
+ * count either way. */
+static int
+pcodec_axis_shape(size_t cd_nelmts, const unsigned int cd_values[], size_t *nelmts, size_t *outer,
+                  size_t *rows, size_t *cols)
+{
+    unsigned int ndims = cd_values[7];
+    unsigned int axis  = cd_values[2];
+    unsigned int i;
+    size_t       n = 1, before = 1, after = 1;
+
+    if (ndims == 0 || ndims > H5S_MAX_RANK || cd_nelmts < H5Z_PCODEC_NFIXED + (size_t)ndims || axis > ndims)
+        return -1;
+    for (i = 0; i < ndims; i++) {
+        size_t dim = cd_values[H5Z_PCODEC_NFIXED + i];
+        if (dim == 0 || n > SIZE_MAX / dim)
+            return -1;
+        n *= dim;
+        if (axis > 0 && i < axis - 1)
+            before *= dim;
+        else if (axis > 0 && i > axis - 1)
+            after *= dim;
+    }
+    *nelmts = n;
+    if (axis == 0)
+        return 0;
+    *outer = before;
+    *rows  = cd_values[H5Z_PCODEC_NFIXED + axis - 1];
+    *cols  = after;
+    return (*rows > 1 && *cols > 1) ? 1 : 0;
+}
+
 static size_t
 H5Z_filter_pcodec(unsigned int flags, size_t cd_nelmts, const unsigned int cd_values[], size_t nbytes,
                   size_t *buf_size, void **buf)
@@ -247,37 +341,39 @@ H5Z_filter_pcodec(unsigned int flags, size_t cd_nelmts, const unsigned int cd_va
     size_t        out_size;
     unsigned char dtype;
     size_t        elsize;
-    int           swap;
+    int           swap, reorder;
+    size_t        chunk_nelmts = 0, outer = 1, rows = 1, cols = 1;
 
-    if (cd_nelmts < H5Z_PCODEC_NPARAMS) {
+    if (cd_nelmts < H5Z_PCODEC_NFIXED) {
         PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK,
                  "pcodec filter parameters are missing (set_local not run)");
         return 0;
     }
-    if (cd_values[2] != H5Z_PCODEC_FORMAT_REV) {
+    if (cd_values[3] != H5Z_PCODEC_FORMAT_REV) {
         PUSH_ERR2("H5Z_filter_pcodec", H5E_CALLBACK, "unknown pcodec filter format revision %u",
-                  cd_values[2]);
+                  cd_values[3]);
         return 0;
     }
-    dtype  = (unsigned char)cd_values[3];
-    elsize = cd_values[4];
-    swap   = (elsize > 1) && ((cd_values[5] != 0) != (host_is_big_endian() != 0));
+    dtype  = (unsigned char)cd_values[4];
+    elsize = cd_values[5];
+    swap   = (elsize > 1) && ((cd_values[6] != 0) != (host_is_big_endian() != 0));
     if (elsize == 0) {
         PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "invalid element size");
+        return 0;
+    }
+    if ((reorder = pcodec_axis_shape(cd_nelmts, cd_values, &chunk_nelmts, &outer, &rows, &cols)) < 0 ||
+        chunk_nelmts > SIZE_MAX / elsize) {
+        PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "invalid pcodec chunk shape parameters");
         return 0;
     }
 
     if (flags & H5Z_FLAG_REVERSE) {
         /* Decompress */
-        uint64_t      cap       = (uint64_t)cd_values[6] | ((uint64_t)cd_values[7] << 32);
+        size_t        cap       = chunk_nelmts;
         size_t        n_written = 0;
         enum PcoError err;
 
-        if (cap == 0 || cap > SIZE_MAX / elsize) {
-            PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "invalid chunk size");
-            return 0;
-        }
-        if (NULL == (outbuf = H5allocate_memory((size_t)cap * elsize, false))) {
+        if (NULL == (outbuf = H5allocate_memory(cap * elsize, false))) {
             PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "can't allocate pcodec decompression buffer");
             return 0;
         }
@@ -288,6 +384,22 @@ H5Z_filter_pcodec(unsigned int flags, size_t cd_nelmts, const unsigned int cd_va
         }
         if (swap)
             byteswap_inplace(outbuf, n_written, elsize);
+        if (reorder) {
+            void *restored;
+
+            if (n_written != chunk_nelmts) {
+                PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "pcodec chunk has the wrong number of elements");
+                goto error;
+            }
+            if (NULL == (restored = H5allocate_memory(cap * elsize, false))) {
+                PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "can't allocate pcodec reorder buffer");
+                goto error;
+            }
+            /* stored as (outer, cols, rows); restore (outer, rows, cols) */
+            transpose_slabs(outbuf, restored, outer, cols, rows, elsize);
+            H5free_memory(outbuf);
+            outbuf = restored;
+        }
         out_size = n_written * elsize;
     }
     else {
@@ -310,13 +422,21 @@ H5Z_filter_pcodec(unsigned int flags, size_t cd_nelmts, const unsigned int cd_va
             PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "pcodec can't bound the compressed size");
             return 0;
         }
-        if (swap) {
+        if (reorder && n != chunk_nelmts) {
+            PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "chunk size does not match the pcodec chunk shape");
+            return 0;
+        }
+        if (swap || reorder) {
             if (NULL == (tmp = malloc(nbytes))) {
-                PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "can't allocate byte-swap buffer");
+                PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "can't allocate pcodec staging buffer");
                 return 0;
             }
-            memcpy(tmp, *buf, nbytes);
-            byteswap_inplace(tmp, n, elsize);
+            if (reorder)
+                transpose_slabs(*buf, tmp, outer, rows, cols, elsize);
+            else
+                memcpy(tmp, *buf, nbytes);
+            if (swap)
+                byteswap_inplace(tmp, n, elsize);
             src = tmp;
         }
         if (NULL == (outbuf = H5allocate_memory(cap, false))) {

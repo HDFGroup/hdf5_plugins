@@ -24,9 +24,11 @@ if (CMAKE_VERSION VERSION_GREATER_EQUAL "3.24.0")
 endif ()
 
 if (NOT H5PL_RESOURCES_DIR)
-  # PROTOTYPE: only the super-project build is wired up so far. A standalone
-  # build needs the usual copy of config/cmake in this folder, as ZSTD has.
-  message (FATAL_ERROR "Build the PCODEC filter from the hdf5_plugins top-level project")
+  include (${H5PCODEC_SOURCE_DIR}/config/cmake/HDFMacros.cmake)
+  include (${H5PCODEC_SOURCE_DIR}/config/cmake/HDFPluginMacros.cmake)
+  include (${H5PCODEC_SOURCE_DIR}/config/CacheURLs.cmake)
+
+  SET_HDF_BUILD_TYPE()
 endif ()
 BASIC_SETTINGS (H5${PCODEC_PACKAGE_NAME})
 
@@ -39,14 +41,27 @@ set (H5PCODEC_SOVERS_INTERFACE 1)
 set (H5PCODEC_SOVERS_RELEASE 0)
 math (EXPR H5PCODEC_SOVERS_MAJOR ${H5PCODEC_SOVERS_INTERFACE}-${H5PCODEC_SOVERS_RELEASE})
 set (H5PCODEC_PACKAGE_VERSION "${H5PCODEC_VERS_MAJOR}.${H5PCODEC_VERS_MINOR}.${H5PCODEC_VERS_RELEASE}")
+set (H5PCODEC_PACKAGE_VERSION_STRING "${H5PCODEC_PACKAGE_VERSION}")
+set (H5PCODEC_PACKAGE_VERSION_MAJOR "${H5PCODEC_VERS_MAJOR}")
+set (H5PCODEC_PACKAGE_VERSION_MINOR "${H5PCODEC_VERS_MINOR}")
 set (H5PCODEC_PACKAGE_STRING "${H5PCODEC_PACKAGE_NAME} ${H5PCODEC_PACKAGE_VERSION}")
+set (H5PCODEC_PACKAGE_TARNAME "${H5PCODEC_PACKAGE_NAME}{HDF_PACKAGE_EXT}")
+set (H5PCODEC_PACKAGE_URL "http://www.hdfgroup.org")
+set (H5PCODEC_PACKAGE_BUGREPORT "help@hdfgroup.org")
 set (H5PCODEC_PACKAGE_SOVERSION "${H5PCODEC_SOVERS_MAJOR}.${H5PCODEC_SOVERS_RELEASE}.${H5PCODEC_SOVERS_MINOR}")
 set (H5PCODEC_PACKAGE_SOVERSION_MAJOR "${H5PCODEC_SOVERS_MAJOR}")
 message (STATUS "Configuring for pcodec HDF5 Plugin version: " ${H5PCODEC_PACKAGE_STRING})
 
 include (${H5PCODEC_RESOURCES_DIR}/H5PCODECMacros.cmake)
 
+include (${H5PCODEC_RESOURCES_DIR}/ConfigureChecks.cmake)
+
 HDF5_SUPPORT (TRUE)
+message (STATUS "H5PCODEC link libs: ${H5PL_LINK_LIBS}")
+
+include (ExternalProject)
+set (H5PL_ALLOW_EXTERNAL_SUPPORT "NO" CACHE STRING "Allow External Library Building (NO GIT TGZ)")
+set_property (CACHE H5PL_ALLOW_EXTERNAL_SUPPORT PROPERTY STRINGS NO GIT TGZ)
 
 #-----------------------------------------------------------------------------
 # Pcodec C library (cpcodec)
@@ -95,6 +110,21 @@ endif ()
 message (STATUS "pcodec found: INC=${PCODEC_INCLUDE_DIRS} LIBS=${PCODEC_LIBRARIES}")
 set (H5PL_LINK_LIBS ${H5PL_LINK_LIBS} ${PCODEC_LIBRARIES})
 
+option (H5PL_BUILD_TESTING "Build h5pcodec Unit Testing" OFF)
+if (H5PL_BUILD_TESTING)
+  set (DART_TESTING_TIMEOUT 1200 CACHE STRING
+       "Timeout in seconds for each test (default 1200=20minutes)")
+  enable_testing ()
+  include (CTest)
+  include (${PROJECT_SOURCE_DIR}/CTestConfig.cmake)
+  configure_file (${${PLUGIN_PACKAGE_NAME}_RESOURCES_DIR}/CTestCustom.cmake ${PROJECT_BINARY_DIR}/CTestCustom.ctest @ONLY)
+endif ()
+
 add_subdirectory (src)
+
+option (H5PL_BUILD_EXAMPLES "Build h5pcodec Examples" OFF)
+if (H5PL_BUILD_EXAMPLES)
+  add_subdirectory (example)
+endif ()
 
 INSTALL_SUPPORT (H5PCODEC)
