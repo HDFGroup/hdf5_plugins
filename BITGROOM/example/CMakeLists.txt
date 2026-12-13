@@ -40,7 +40,7 @@ if (H5PL_BUILD_TESTING)
   TARGET_C_PROPERTIES (h5repack_floats_bitgroom ${LIB_TYPE})
   target_link_libraries (h5repack_floats_bitgroom PRIVATE ${H5PL_HDF5_LINK_LIBS})
   if (NOT WIN32)
-    target_link_libraries (h5repack_floats_bitgroom PRIVATE dl)
+    target_link_libraries (h5repack_floats_bitgroom PRIVATE ${CMAKE_DL_LIBS})
   endif ()
 
   # Round-trip test for special floating-point values (NaN, +/- Inf, +/- zero).
@@ -49,7 +49,7 @@ if (H5PL_BUILD_TESTING)
   TARGET_C_PROPERTIES (h5filter_specials_bitgroom ${LIB_TYPE})
   target_link_libraries (h5filter_specials_bitgroom PRIVATE ${H5PL_HDF5_LINK_LIBS})
   if (NOT WIN32)
-    target_link_libraries (h5filter_specials_bitgroom PRIVATE dl)
+    target_link_libraries (h5filter_specials_bitgroom PRIVATE ${CMAKE_DL_LIBS})
   endif ()
 
   macro (ADD_H5_TEST testname)
