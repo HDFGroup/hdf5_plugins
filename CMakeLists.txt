@@ -171,6 +171,14 @@ else ()
   set (ENABLE_LZF OFF CACHE BOOL "" FORCE)
 endif ()
 
+# PCODEC filter
+#   pcodec is written in Rust: it needs a prebuilt cpcodec library, or a
+#   Rust toolchain (cargo) to build it from source. Off by default for now.
+option (ENABLE_PCODEC "Enable Library Building for PCODEC plugin" OFF)
+if (ENABLE_PCODEC)
+  FILTER_OPTION (PCODEC)
+endif ()
+
 # SZ3 filter
 #   SZ3 has no decode-only build
 if (NOT MINGW AND NOT DISABLE_H5PL_ENCODER)
