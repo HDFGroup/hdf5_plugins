@@ -53,7 +53,7 @@ git clone https://github.com/HDFGroup/hdf5_plugins.git
 
 H5Z-SZ3 requires:
 1. **HDF5 library** - Set `HDF5_ROOT` environment variable
-2. **A C++17 compiler** and **CMake 3.19 or newer** - SZ3 is a header-only C++17 library
+2. **A C++17 compiler** and **CMake 3.24 or newer** - SZ3 is a header-only C++17 library
 
 No external compression library is needed: SZ3 is header-only, and the wrapper builds
 SZ3's bundled Zstd (`SZ3_USE_BUNDLED_ZSTD`) into the plugin. The filter therefore builds

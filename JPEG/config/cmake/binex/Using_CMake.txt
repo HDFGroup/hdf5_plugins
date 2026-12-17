@@ -27,7 +27,7 @@ I. Preconditions
 
    1. We suggest you obtain the latest CMake from the Kitware
       web site. The HDF5PL product requires a minimum CMake version
-      of 3.18. If you are using VS2022, the minimum CMake version is 3.21.
+      of 3.24.
       CMakePresets.json, requires CMake 3.25 or higher.
 
    2. You have installed the HDF5 library built with CMake, by executing
