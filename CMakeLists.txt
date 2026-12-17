@@ -123,8 +123,25 @@ else ()
   FILTER_OPTION (BLOSC)
 endif ()
 
-# BLOSC2 filter
+# ZFP filter
+#   Configured before BLOSC2: C-Blosc2 3.x adds its own ZFP with FetchContent
+#   under the same name unless ZFP is already there, and H5Z-ZFP needs the ZFP
+#   built by this project (ZFP_BIT_STREAM_WORD_SIZE=8)
 if (WIN32)
+  if (NOT CMAKE_C_COMPILER_ID MATCHES "Intel")
+    FILTER_OPTION (ZFP)
+  else ()
+    set (ENABLE_ZFP OFF CACHE BOOL "" FORCE)
+  endif ()
+else ()
+  FILTER_OPTION (ZFP)
+endif ()
+
+# BLOSC2 filter
+#   The upstream HDF5-Blosc2 CMake requires CMake 3.24
+if (CMAKE_VERSION VERSION_LESS "3.24")
+  set (ENABLE_BLOSC2 OFF CACHE BOOL "" FORCE)
+elseif (WIN32)
   if (NOT CMAKE_C_COMPILER_ID MATCHES "Intel[Ll][Ll][Vv][Mm]")
     if (NOT CMAKE_C_COMPILER_ID MATCHES "[Cc]lang" AND MSVC_VERSION GREATER 1600)
       FILTER_OPTION (BLOSC2)
@@ -193,17 +210,6 @@ if (NOT MINGW AND NOT DISABLE_H5PL_ENCODER AND CMAKE_VERSION VERSION_GREATER_EQU
   FILTER_OPTION (SZ3)
 else ()
   set (ENABLE_SZ3 OFF CACHE BOOL "" FORCE)
-endif ()
-
-# ZFP filter
-if (WIN32)
-  if (NOT CMAKE_C_COMPILER_ID MATCHES "Intel")
-    FILTER_OPTION (ZFP)
-  else ()
-    set (ENABLE_ZFP OFF CACHE BOOL "" FORCE)
-  endif ()
-else ()
-  FILTER_OPTION (ZFP)
 endif ()
 
 # ZSTD filter
