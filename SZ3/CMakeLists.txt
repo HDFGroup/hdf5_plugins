@@ -118,8 +118,9 @@ set(SZ3_INSTALL ON)
 set(H5Z_SZ3_PLUGIN_INSTALL_DIR ${H5SZ3_INSTALL_LIB_DIR})
 # SZ3 declares H5Z_SZ3_PLUGIN_INSTALL_DIR as a cache entry. Its CMakeLists.txt
 # sets policies to CMake 3.19, so CMP0126 is OLD there, and creating that entry
-# hides the variable above on the first configure. An internal entry, rewritten on every configure, prevents that and
-# still follows changes to H5SZ3_INSTALL_LIB_DIR.
+# hides the variable above on the first configure. An internal entry, rewritten
+# on every configure, prevents that and still follows changes to
+# H5SZ3_INSTALL_LIB_DIR.
 set(H5Z_SZ3_PLUGIN_INSTALL_DIR "${H5Z_SZ3_PLUGIN_INSTALL_DIR}" CACHE INTERNAL "")
 add_subdirectory(SZ3)
 
