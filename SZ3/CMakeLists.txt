@@ -14,7 +14,7 @@
 # This integrates the upstream H5Z-SZ3 filter (tools/H5Z-SZ3 of SZ3, via git
 # subtree) with the HDF Group's hdf5_plugins build system and testing infrastructure.
 
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.19)
 project(H5SZ3 C CXX)
 
 if (POLICY CMP0074)

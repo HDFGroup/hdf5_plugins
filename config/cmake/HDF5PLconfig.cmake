@@ -15,7 +15,7 @@
 ### ctest -S HDF5config.cmake,BUILD_GENERATOR=VS2026 -C Release -VV -O hdf5plugins.log    ###
 #############################################################################################
 
-cmake_minimum_required (VERSION 3.24)
+cmake_minimum_required (VERSION 3.18)
 ############################################################################
 # Usage:
 #     ctest -S HDF5config.cmake,OPTION=VALUE -C Release -VV -O test.log

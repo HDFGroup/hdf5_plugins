@@ -1,4 +1,4 @@
-cmake_minimum_required (VERSION 3.24)
+cmake_minimum_required (VERSION 3.18)
 project (H5MAFISC_SRC_LIBLZMA C)
 
 #-----------------------------------------------------------------------------

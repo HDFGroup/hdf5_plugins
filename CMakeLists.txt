@@ -9,7 +9,7 @@
 # If you do not have access to either file, you may request a copy from
 # help@hdfgroup.org.
 #
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.18)
 project (H5PL C)
 
 if (POLICY CMP0074)
@@ -138,7 +138,10 @@ else ()
 endif ()
 
 # BLOSC2 filter
-if (WIN32)
+#   The upstream HDF5-Blosc2 CMake requires CMake 3.24
+if (CMAKE_VERSION VERSION_LESS "3.24")
+  set (ENABLE_BLOSC2 OFF CACHE BOOL "" FORCE)
+elseif (WIN32)
   if (NOT CMAKE_C_COMPILER_ID MATCHES "Intel[Ll][Ll][Vv][Mm]")
     if (NOT CMAKE_C_COMPILER_ID MATCHES "[Cc]lang" AND MSVC_VERSION GREATER 1600)
       FILTER_OPTION (BLOSC2)
@@ -202,8 +205,8 @@ else ()
 endif ()
 
 # SZ3 filter
-#   SZ3 has no decode-only build
-if (NOT MINGW AND NOT DISABLE_H5PL_ENCODER)
+#   SZ3 has no decode-only build, and its CMake requires CMake 3.19
+if (NOT MINGW AND NOT DISABLE_H5PL_ENCODER AND CMAKE_VERSION VERSION_GREATER_EQUAL "3.19")
   FILTER_OPTION (SZ3)
 else ()
   set (ENABLE_SZ3 OFF CACHE BOOL "" FORCE)
