@@ -77,10 +77,10 @@ is performed transparently by HDF5.
 The filter consists of a single 'src/blosc2_filter.c' source file and
 'src/blosc2_filter.h' header, which will need the Blosc2 library
 installed to work.   It is simplest to just use the provided ``cmake``
-build scripts, which compile and both the filter and the Blosc2 library
-into a library for you
+build scripts, which build the filter and, if no installed C-Blosc2 is
+found, C-Blosc2 as well.
 
-Assuming you have `cmake <http://www.cmake.org/>`_ and other standard
+Assuming you have `cmake <http://www.cmake.org/>`_ 3.24 or later and other standard
 Unix build tools installed, do::
 
     mkdir build
@@ -90,6 +90,44 @@ Unix build tools installed, do::
 
 This generates the library/plugin files required above in the ``build``
 directory.
+
+CMake uses an installed C-Blosc2 when it finds one (set ``Blosc2_DIR`` to the
+directory containing ``Blosc2Config.cmake`` if it is not found automatically),
+and otherwise downloads C-Blosc2 with ``FetchContent`` and builds it as a static
+library, including its plugin filters and codecs. C-Blosc2 in turn downloads
+LZ4, zlib-ng, Zstd and ZFP. To build against a local C-Blosc2 checkout, set
+``FETCHCONTENT_SOURCE_DIR_BLOSC2``. To require an installed C-Blosc2 and never
+download it, set ``CMAKE_REQUIRE_FIND_PACKAGE_Blosc2=ON``. The filter needs
+C-Blosc2 2.9.3 or later.
+
+An installed C-Blosc2 can only read data written with its plugin filters and
+codecs (such as ByteDelta) if it was built with its plugins, which is
+C-Blosc2's default.
+
+These options control the build:
+
+| Option | Default | Description |
+|---|---|---|
+| `BUILD_PLUGIN` | `ON` | Build the `H5Zblosc2` plugin |
+| `BUILD_TESTS` | `ON` | Build and register the tests (top-level builds only) |
+| `BLOSC2_HDF5_INSTALL` | `ON` at top level, `OFF` as a subproject | Install the library, header and plugin |
+| `PLUGIN_INSTALL_PATH` | `/usr/local/hdf5/lib/plugin` | Where to install the plugin |
+
+The filter can also be built as part of another CMake project with
+``add_subdirectory()`` or ``FetchContent``. If that project already defines a
+``Blosc2::blosc2``, ``Blosc2::blosc2_shared`` or ``Blosc2::blosc2_static``
+target, the filter links to it. The filter library target is available as
+``blosc2_hdf5::filter``, and, when ``BUILD_PLUGIN`` is ON, the plugin target as
+``blosc2_hdf5::plugin``.
+
+C-Blosc2 declares its own LZ4, Zstd, zlib-ng and ZFP dependencies with
+``FetchContent``. If the parent project also gets any of these with
+``FetchContent``, the first declaration of each name is used by both, so the
+parent should provide a C-Blosc2 target before adding this project.
+
+When C-Blosc2 is downloaded, it is linked into the filter library and plugin
+but not installed. Programs that include the installed ``blosc2_filter.h`` also
+need the C-Blosc2 headers, because it includes ``blosc2.h``.
 
 ## Acknowledgments
 
