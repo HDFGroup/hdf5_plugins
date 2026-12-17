@@ -129,10 +129,14 @@ jobs:
           mkdir "${{ runner.workspace }}/build"
           cd "${{ runner.workspace }}/build"
           # TODO: Re-enable ZFP testing once CMake logic is fixed
+          # HDF5 above is built in one configuration only. Generate only that one:
+          # imported HDF5 targets without a location for a configuration are an
+          # error (CMake policy CMP0111).
           cmake \
             -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake \
             -DVCPKG_USE_LEGACY_APPLOCAL=ON \
             -DCMAKE_BUILD_TYPE=${{ inputs.build_mode }} \
+            -DCMAKE_CONFIGURATION_TYPES=${{ inputs.build_mode }} \
             -DHDF5_DIR="${{ github.workspace }}/hdf5_build/cmake" \
             -DH5PL_BUILD_TESTING=ON \
             -DH5PL_BUILD_EXAMPLES=ON \
