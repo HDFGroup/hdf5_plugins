@@ -5,9 +5,12 @@ This directory integrates the Blosc2 HDF5 filter from the Blosc project using **
 ## Upstream Source
 
 - **Repository**: https://github.com/Blosc/HDF5-Blosc2
-- **Version**: v3.0.1 (commit 1ca9d34)
+- **Version**: v3.0.1 (commit 1ca9d34) plus the CMake changes of upstream pull request #7
+  (https://github.com/Blosc/HDF5-Blosc2/pull/7), pulled from its branch until it is merged
 - **License**: MIT (see `HDF5-Blosc2/LICENSE.txt` and `HDF5-Blosc2/LICENSES/`)
-- **Compression library**: c-blosc2, built from `libs/c-blosc2-*.tar.gz` or found on the system
+- **Compression library**: c-blosc2, built from `libs/c-blosc2-*.tar.gz` or found on the system.
+  A c-blosc2 built here has its plugins (ByteDelta, NDLZ, ZFP codecs) enabled, so the filter
+  can read data that other Blosc2 builds wrote with them.
 
 The same filter source is used by PyTables (as a git submodule) and by the `hdf5plugin`
 Python package.
@@ -46,9 +49,10 @@ previous in-tree copy of the filter lacked this check and wrote unreadable data 
 
 The filter source is part of this repository; no submodule initialization is needed.
 
-The wrapper (`src/CMakeLists.txt`) compiles only `HDF5-Blosc2/src/blosc2_filter.c` and
-`HDF5-Blosc2/src/blosc2_plugin.c`. The upstream `HDF5-Blosc2/CMakeLists.txt` downloads
-c-blosc2 from GitHub at build time and is not used.
+The wrapper (`src/CMakeLists.txt`) adds the upstream `HDF5-Blosc2/CMakeLists.txt` with
+`add_subdirectory()` and hands it the HDF5 and c-blosc2 that this project configured, so the
+upstream build does not look for or download its own. The upstream CMake requires CMake 3.24;
+with an older CMake, `ENABLE_BLOSC2` is turned off.
 
 ```bash
 cd hdf5_plugins

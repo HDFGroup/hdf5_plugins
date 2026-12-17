@@ -5,9 +5,9 @@ This document explains how to update the Blosc2 filter plugin (filter ID 32026) 
 ## Overview
 
 The Blosc2 filter is integrated using **git subtree**, which embeds the upstream Blosc/HDF5-Blosc2 repository
-directly into `BLOSC2/HDF5-Blosc2/`. The wrapper `BLOSC2/src/CMakeLists.txt` compiles only the filter sources
-(`BLOSC2/HDF5-Blosc2/src/blosc2_filter.c` and `BLOSC2/HDF5-Blosc2/src/blosc2_plugin.c`) against the c-blosc2 library that hdf5_plugins builds or finds.
-The upstream `CMakeLists.txt` downloads c-blosc2 at build time and is not used.
+directly into `BLOSC2/HDF5-Blosc2/`. The wrapper `BLOSC2/src/CMakeLists.txt` adds the upstream `CMakeLists.txt`
+with `add_subdirectory()` and builds its `blosc2_plugin_shared` target against the HDF5 and c-blosc2 that hdf5_plugins
+builds or finds. The upstream build then does not download c-blosc2.
 
 ## Automated Update Check
 
@@ -60,7 +60,9 @@ git diff HEAD~2 HEAD -- BLOSC2/HDF5-Blosc2/src
 
 Check in particular for:
 - changes to the filter name, defaults, or `cd_values` layout (these change test reference output)
-- new source files that must be added to `BLOSC2/src/CMakeLists.txt` and `BLOSC2/src/Makefile.am`
+- new source files that must be added to `BLOSC2/src/Makefile.am`
+- changes to the upstream `CMakeLists.txt`: target names, options, or the C-Blosc2 targets it looks for,
+  which `BLOSC2/src/CMakeLists.txt` relies on
 - changes to the license files listed below
 
 ### 6. Test the Build

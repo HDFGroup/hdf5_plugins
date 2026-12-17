@@ -124,7 +124,10 @@ else ()
 endif ()
 
 # BLOSC2 filter
-if (WIN32)
+#   The upstream HDF5-Blosc2 CMake requires CMake 3.24
+if (CMAKE_VERSION VERSION_LESS "3.24")
+  set (ENABLE_BLOSC2 OFF CACHE BOOL "" FORCE)
+elseif (WIN32)
   if (NOT CMAKE_C_COMPILER_ID MATCHES "Intel[Ll][Ll][Vv][Mm]")
     if (NOT CMAKE_C_COMPILER_ID MATCHES "[Cc]lang" AND MSVC_VERSION GREATER 1600)
       FILTER_OPTION (BLOSC2)
