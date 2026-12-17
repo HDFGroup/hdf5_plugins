@@ -71,7 +71,7 @@ function(blosc2_hdf5_get_blosc2)
     endif()
     FetchContent_Declare(Blosc2
         GIT_REPOSITORY https://github.com/Blosc/c-blosc2.git
-        GIT_TAG v3.9.2
+        GIT_TAG main
         GIT_SHALLOW TRUE
         FIND_PACKAGE_ARGS CONFIG
     )
