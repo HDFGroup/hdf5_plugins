@@ -1,0 +1,409 @@
+.github/workflows/cmake-ctest.yml
+  s_a1dfd23ed1d041::t_342ef00c4d5e68 47
+.github/workflows/cmake-script.yml
+  s_a1dfd23ed1d041::t_22aa05521f61b3 43
+BITGROOM/CMakeLists.txt
+  s_a1dfd23ed1d041::t_9ac01c1432f27c 12
+BITGROOM/config/cmake/CTestScript.cmake
+  s_a1dfd23ed1d041::t_0fadf57c3bbae9 12
+BITGROOM/config/cmake/H5PL_Examples.cmake.in
+  s_a1dfd23ed1d041::t_77103f987f6c63 12
+BITGROOM/config/cmake/binex/CMakeLists.txt
+  s_a1dfd23ed1d041::t_19a599f60f6678 12
+BITGROOM/config/cmake/binex/Using_CMake.txt
+  s_a1dfd23ed1d041::t_7af80f5fa0327c 30
+BITGROOM/config/cmake/binex/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_945bf7d5e1da87 56
+BITGROOM/config/cmake/binex/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_ced75c96e00c40 53
+BITGROOM/config/cmake/binex/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_01873d00f7dc89 12
+BITGROOM/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_d43c74c3953ec2 56
+BITGROOM/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_a3c4e2087448b9 53
+BITGROOM/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_0c0348a5e3bc1a 12
+BITGROOM/src/CMakeLists.txt
+  s_a1dfd23ed1d041::t_74b3c53f5bb23a 12
+BITROUND/CMakeLists.txt
+  s_a1dfd23ed1d041::t_50d28d19bb3cd9 12
+BITROUND/config/cmake/CTestScript.cmake
+  s_a1dfd23ed1d041::t_a0c9cb76029f8b 12
+BITROUND/config/cmake/H5PL_Examples.cmake.in
+  s_a1dfd23ed1d041::t_1ae0ee46a8cff2 12
+BITROUND/config/cmake/binex/CMakeLists.txt
+  s_a1dfd23ed1d041::t_8c8fd366decc8b 12
+BITROUND/config/cmake/binex/Using_CMake.txt
+  s_a1dfd23ed1d041::t_6f09d906f3234f 30
+BITROUND/config/cmake/binex/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_a83185d1ae41f6 56
+BITROUND/config/cmake/binex/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_a5f76fd7d84337 53
+BITROUND/config/cmake/binex/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_5125144b9ba984 12
+BITROUND/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_cd6fd7283aaee8 56
+BITROUND/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_88e016b0f6aa71 53
+BITROUND/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_a1d197678e1d53 12
+BITROUND/src/CMakeLists.txt
+  s_a1dfd23ed1d041::t_bc465bf144cdd8 12
+BLOSC/CMakeLists.txt
+  s_a1dfd23ed1d041::t_8f49aec8ed6a4c 12
+BLOSC/config/blosc-CMakeLists.txt
+  s_a1dfd23ed1d041::t_ffeef21924283b 75
+BLOSC/config/cmake/CTestScript.cmake
+  s_a1dfd23ed1d041::t_c513560c8ea453 12
+BLOSC/config/cmake/H5PL_Examples.cmake.in
+  s_a1dfd23ed1d041::t_87e86286aed727 12
+BLOSC/config/cmake/binex/CMakeLists.txt
+  s_a1dfd23ed1d041::t_46a64c588fd6d0 12
+BLOSC/config/cmake/binex/Using_CMake.txt
+  s_a1dfd23ed1d041::t_96d9ec1f698658 30
+BLOSC/config/cmake/binex/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_b1342d2e4fc9b7 56
+BLOSC/config/cmake/binex/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_6455cbfa8d6879 53
+BLOSC/config/cmake/binex/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_a957f1977f1e0d 12
+BLOSC/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_eb86a6b0bf906a 56
+BLOSC/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_81314f28f60897 53
+BLOSC/config/zlib-CMakeLists.txt
+  s_a1dfd23ed1d041::t_312605a3f7527b 1
+BLOSC/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_94a54454b1bbb2 12
+BLOSC/src/CMakeLists.txt
+  s_a1dfd23ed1d041::t_6ba1df14eb4fc0 12
+BLOSC2/CMakeLists.txt
+  s_a1dfd23ed1d041::t_5da095cc17729a 12
+BLOSC2/config/cmake/CTestScript.cmake
+  s_a1dfd23ed1d041::t_efbf28b6ecda8e 12
+BLOSC2/config/cmake/H5PL_Examples.cmake.in
+  s_a1dfd23ed1d041::t_effaf6556be54b 12
+BLOSC2/config/cmake/binex/CMakeLists.txt
+  s_a1dfd23ed1d041::t_a5232e3bba58ba 12
+BLOSC2/config/cmake/binex/Using_CMake.txt
+  s_a1dfd23ed1d041::t_bcd5e2764ab747 30
+BLOSC2/config/cmake/binex/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_0f2a048aae94ac 56
+BLOSC2/config/cmake/binex/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_2372ca0963bd45 53
+BLOSC2/config/cmake/binex/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_a8675e3298cacf 12
+BLOSC2/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_0854f69594ce90 56
+BLOSC2/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_47242c26edfd65 53
+BLOSC2/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_f6f37591b73ffe 12
+BLOSC2/src/CMakeLists.txt
+  s_a1dfd23ed1d041::t_6dedf1663b611b 12
+BSHUF/CMakeLists.txt
+  s_a1dfd23ed1d041::t_8c61ae8891c1d3 12
+BSHUF/config/cmake/CTestScript.cmake
+  s_a1dfd23ed1d041::t_1adf3a4c64c149 12
+BSHUF/config/cmake/H5PL_Examples.cmake.in
+  s_a1dfd23ed1d041::t_90d9b8b14eb370 12
+BSHUF/config/cmake/binex/CMakeLists.txt
+  s_a1dfd23ed1d041::t_6c9eab2b2d9836 12
+BSHUF/config/cmake/binex/Using_CMake.txt
+  s_a1dfd23ed1d041::t_2bb9256b906f30 30
+BSHUF/config/cmake/binex/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_ff25a55523adb2 56
+BSHUF/config/cmake/binex/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_2d3ea5c9267913 53
+BSHUF/config/cmake/binex/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_bc8c66d9988732 12
+BSHUF/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_2eb138e9f55675 56
+BSHUF/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_9e6212f96b7d7f 53
+BSHUF/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_5eb9130f78541c 12
+BSHUF/src/CMakeLists.txt
+  s_a1dfd23ed1d041::t_d8bb3677840ca8 12
+BZIP2/CMakeLists.txt
+  s_a1dfd23ed1d041::t_7e98e12c15af46 12
+BZIP2/config/cmake/CTestScript.cmake
+  s_a1dfd23ed1d041::t_37fb2406855785 12
+BZIP2/config/cmake/H5PL_Examples.cmake.in
+  s_a1dfd23ed1d041::t_46ff5d62b0d6ae 12
+BZIP2/config/cmake/binex/CMakeLists.txt
+  s_a1dfd23ed1d041::t_9b6b91c1fbedff 12
+BZIP2/config/cmake/binex/Using_CMake.txt
+  s_a1dfd23ed1d041::t_e8164f9b23ca6c 30
+BZIP2/config/cmake/binex/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_681a5bc4572b9b 56
+BZIP2/config/cmake/binex/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_4342883e79ab2b 53
+BZIP2/config/cmake/binex/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_2deb273f758e75 12
+BZIP2/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_b7b3e3705f7c10 56
+BZIP2/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_94558f9c2abd3f 53
+BZIP2/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_aae3b576bfc43d 12
+BZIP2/src/CMakeLists.txt
+  s_a1dfd23ed1d041::t_79296b13549ae7 12
+CMakeLists.txt
+  s_a1dfd23ed1d041::t_a1a327eb7e2b41 12,175-176
+GRANULAR_BITROUND/CMakeLists.txt
+  s_a1dfd23ed1d041::t_3dd7bb4d1c8428 12
+GRANULAR_BITROUND/config/cmake/CTestScript.cmake
+  s_a1dfd23ed1d041::t_8f4fa8d83dfbb3 12
+GRANULAR_BITROUND/config/cmake/H5PL_Examples.cmake.in
+  s_a1dfd23ed1d041::t_3d14ada3f0de75 12
+GRANULAR_BITROUND/config/cmake/binex/CMakeLists.txt
+  s_a1dfd23ed1d041::t_642b74aca0cc8d 12
+GRANULAR_BITROUND/config/cmake/binex/Using_CMake.txt
+  s_a1dfd23ed1d041::t_daa6285e1e6685 30
+GRANULAR_BITROUND/config/cmake/binex/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_0a77a04f798f14 56
+GRANULAR_BITROUND/config/cmake/binex/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_aaca507fdc6de2 53
+GRANULAR_BITROUND/config/cmake/binex/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_f3c9eb85a389ea 12
+GRANULAR_BITROUND/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_26ed3f2ac77691 56
+GRANULAR_BITROUND/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_08527a7131f420 53
+GRANULAR_BITROUND/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_878f6ee6c6c38d 12
+GRANULAR_BITROUND/src/CMakeLists.txt
+  s_a1dfd23ed1d041::t_afc224c1e80fe5 12
+JPEG/CMakeLists.txt
+  s_a1dfd23ed1d041::t_d54e508cb11440 12
+JPEG/config/CMakeLists.txt
+  s_a1dfd23ed1d041::t_5a18dba5d3484e 1
+JPEG/config/cmake/CTestScript.cmake
+  s_a1dfd23ed1d041::t_c2f53eedd702b2 12
+JPEG/config/cmake/H5PL_Examples.cmake.in
+  s_a1dfd23ed1d041::t_67985ab8f0719b 12
+JPEG/config/cmake/binex/CMakeLists.txt
+  s_a1dfd23ed1d041::t_ebc686ee5639a7 12
+JPEG/config/cmake/binex/Using_CMake.txt
+  s_a1dfd23ed1d041::t_fd2e4f74b3614a 30
+JPEG/config/cmake/binex/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_f2a834fbd2517c 56
+JPEG/config/cmake/binex/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_7da3d16798be4d 53
+JPEG/config/cmake/binex/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_02c692f7094984 12
+JPEG/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_8ff3b25445cea3 56
+JPEG/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_f0ebe6df33ac33 53
+JPEG/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_d1ac2cd0a930ec 12
+JPEG/src/CMakeLists.txt
+  s_a1dfd23ed1d041::t_1809275832585e 12
+LZ4/CMakeLists.txt
+  s_a1dfd23ed1d041::t_5371dc9d66ffcc 12
+LZ4/config/CMakeLists.txt
+  s_a1dfd23ed1d041::t_097334bcaa4cce 10
+LZ4/config/cmake/CTestScript.cmake
+  s_a1dfd23ed1d041::t_a8198efe9f0e60 12
+LZ4/config/cmake/H5PL_Examples.cmake.in
+  s_a1dfd23ed1d041::t_7f0b2a850b81d0 12
+LZ4/config/cmake/binex/CMakeLists.txt
+  s_a1dfd23ed1d041::t_eed7dd4ed2c80d 12
+LZ4/config/cmake/binex/Using_CMake.txt
+  s_a1dfd23ed1d041::t_2071068136227b 30
+LZ4/config/cmake/binex/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_655930fbc1a821 56
+LZ4/config/cmake/binex/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_3fe657e6b8bd9b 53
+LZ4/config/cmake/binex/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_480d6c5c0deb3f 12
+LZ4/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_4b8290d1515447 56
+LZ4/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_8915441796f910 53
+LZ4/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_4bc5173b73edd9 12
+LZ4/src/CMakeLists.txt
+  s_a1dfd23ed1d041::t_247ac5c37d222d 12
+LZF/CMakeLists.txt
+  s_a1dfd23ed1d041::t_2090c03c9e4417 12
+LZF/config/CMakeLists.txt
+  s_a1dfd23ed1d041::t_8f573d3c693da3 1
+LZF/config/cmake/CTestScript.cmake
+  s_a1dfd23ed1d041::t_82ee793e6f1af9 12
+LZF/config/cmake/H5PL_Examples.cmake.in
+  s_a1dfd23ed1d041::t_a8b709f9bea36a 12
+LZF/config/cmake/binex/CMakeLists.txt
+  s_a1dfd23ed1d041::t_952b71148bab52 12
+LZF/config/cmake/binex/Using_CMake.txt
+  s_a1dfd23ed1d041::t_7a01701b58dbff 30
+LZF/config/cmake/binex/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_2e05f6e4a32802 56
+LZF/config/cmake/binex/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_cb166a03ce06b9 53
+LZF/config/cmake/binex/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_13a0d3e9871558 12
+LZF/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_7eb96555c6df19 56
+LZF/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_df792219862284 53
+LZF/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_82ef5583ffc3e3 12
+LZF/src/CMakeLists.txt
+  s_a1dfd23ed1d041::t_fd4204eecfa1b6 12
+SZ3/CMakeLists.txt
+  s_a1dfd23ed1d041::t_969b2de73bfdaa 17
+SZ3/config/cmake/CTestScript.cmake
+  s_a1dfd23ed1d041::t_e7ae829ef11825 12
+SZ3/config/cmake/H5PL_Examples.cmake.in
+  s_a1dfd23ed1d041::t_0d7c51741e273d 12
+SZ3/config/cmake/binex/CMakeLists.txt
+  s_a1dfd23ed1d041::t_b70ea22fae4d30 12
+SZ3/config/cmake/binex/Using_CMake.txt
+  s_a1dfd23ed1d041::t_9dc15ce7147c90 30
+SZ3/config/cmake/binex/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_c86be7fbd3935d 56
+SZ3/config/cmake/binex/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_a7756f49af5e7e 53
+SZ3/config/cmake/binex/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_080cf7c9c7ac4b 12
+SZ3/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_3aa9e3cc61be43 56
+SZ3/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_85faf4c503ca0f 53
+SZ3/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_4fba4241e4595d 12
+ZFP/CMakeLists.txt
+  s_a1dfd23ed1d041::t_fe7410e3445ed0 17
+ZFP/config/CMakeLists.txt
+  s_a1dfd23ed1d041::t_218c35fe6cc448 1
+ZFP/config/cmake/CTestScript.cmake
+  s_a1dfd23ed1d041::t_e8727a9ee4dfa3 12
+ZFP/config/cmake/H5PL_Examples.cmake.in
+  s_a1dfd23ed1d041::t_fef445ecd7c8ba 12
+ZFP/config/cmake/binex/CMakeLists.txt
+  s_a1dfd23ed1d041::t_291db7543decc5 12
+ZFP/config/cmake/binex/Using_CMake.txt
+  s_a1dfd23ed1d041::t_7480609241daee 30
+ZFP/config/cmake/binex/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_6513a70b019cfe 56
+ZFP/config/cmake/binex/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_f0bb6cb58cd7d6 53
+ZFP/config/cmake/binex/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_6ca38ad6b0c2c6 12
+ZFP/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_348405e01c62fa 56
+ZFP/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_ce5108467737b6 53
+ZFP/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_4fd8482be8cbfb 12
+ZSTD/CMakeLists.txt
+  s_a1dfd23ed1d041::t_36ab9167ca09f1 12
+ZSTD/config/cmake/CTestScript.cmake
+  s_a1dfd23ed1d041::t_7e8391fce74106 12
+ZSTD/config/cmake/H5PL_Examples.cmake.in
+  s_a1dfd23ed1d041::t_de7430fd2f1e4b 12
+ZSTD/config/cmake/binex/CMakeLists.txt
+  s_a1dfd23ed1d041::t_ec28c1b52c221b 12
+ZSTD/config/cmake/binex/Using_CMake.txt
+  s_a1dfd23ed1d041::t_369a3ad4be440f 30
+ZSTD/config/cmake/binex/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_3aac74954f0e4a 56
+ZSTD/config/cmake/binex/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_dba77c247e3d19 53
+ZSTD/config/cmake/binex/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_daf64a4eb5dced 12
+ZSTD/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_b4563ad778d4c9 56
+ZSTD/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_7af3b7d2ceb547 53
+ZSTD/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_e7f7a944bdb0f8 12
+ZSTD/src/CMakeLists.txt
+  s_a1dfd23ed1d041::t_7286a1d4835a5f 12
+community/CMakeLists.txt
+  s_a1dfd23ed1d041::t_5d7456bf0e25df 12
+community/MAFISC/CMakeLists.txt
+  s_a1dfd23ed1d041::t_04d1b69590788f 12
+community/MAFISC/config/cmake/CTestScript.cmake
+  s_a1dfd23ed1d041::t_5b790c3182e7f1 12
+community/MAFISC/config/cmake/ConfigureChecks.cmake
+  s_a1dfd23ed1d041::t_3f135ac2b4b600 171,181,183,240,243,250,266,270
+community/MAFISC/config/cmake/H5PL_Examples.cmake.in
+  s_a1dfd23ed1d041::t_0edb0485f175f7 12
+community/MAFISC/config/cmake/binex/CMakeLists.txt
+  s_a1dfd23ed1d041::t_d3b0a3725146e2 12
+community/MAFISC/config/cmake/binex/Using_CMake.txt
+  s_a1dfd23ed1d041::t_1ada990195bb0a 30
+community/MAFISC/config/cmake/binex/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_80756418a1aa76 52
+community/MAFISC/config/cmake/binex/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_51bcb64705cb65 12
+community/MAFISC/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_5ac87156728608 12
+community/MAFISC/src/CMakeLists.txt
+  s_a1dfd23ed1d041::t_c43b376888e73b 12
+community/MAFISC/src/liblzma/CMakeLists.txt
+  s_a1dfd23ed1d041::t_ba94132eea7cb0 1
+community/SZ/CMakeLists.txt
+  s_a1dfd23ed1d041::t_400b7a93767a71 12
+community/SZ/config/cmake/CTestScript.cmake
+  s_a1dfd23ed1d041::t_031b79c4255294 12
+community/SZ/config/cmake/ConfigureChecks.cmake
+  s_a1dfd23ed1d041::t_f3ec51707dac97 184,194,196,253,256,263
+community/SZ/config/cmake/H5PL_Examples.cmake.in
+  s_a1dfd23ed1d041::t_df2b1aba24df2a 12
+community/SZ/config/cmake/binex/CMakeLists.txt
+  s_a1dfd23ed1d041::t_5b6e290f314417 12
+community/SZ/config/cmake/binex/Using_CMake.txt
+  s_a1dfd23ed1d041::t_6ecba08614cfe6 30
+community/SZ/config/cmake/binex/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_75f224c106c325 52
+community/SZ/config/cmake/binex/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_72ba7b8ad9225f 12
+community/SZ/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_a30136011464b3 12
+community/SZ/src/CMakeLists.txt
+  s_a1dfd23ed1d041::t_451eeb91c8535c 12
+config/cmake/CTestScript.cmake
+  s_a1dfd23ed1d041::t_1738abce002ac0 12
+config/cmake/H5PL_Examples.cmake.in
+  s_a1dfd23ed1d041::t_547996cc7f6887 12
+config/cmake/HDF5PLconfig.cmake
+  s_a1dfd23ed1d041::t_3d9f2b9bfef15c 18
+config/cmake/binex/CMakeLists.txt
+  s_a1dfd23ed1d041::t_f6aa468beaa3d6 12,113-114
+config/cmake/binex/Using_CMake.txt
+  s_a1dfd23ed1d041::t_52ea2e059b97f4 30
+config/cmake/binex/config/cmake/grepTest.cmake
+  s_a1dfd23ed1d041::t_196c026b8421e5 56
+config/cmake/binex/config/cmake/runTest.cmake
+  s_a1dfd23ed1d041::t_8e9aeebfedd041 53
+config/cmake/binex/example/CMakeLists.txt
+  s_a1dfd23ed1d041::t_3331cdc4180a9a 12
+docs/INSTALL_With_CMake.txt
+  s_a1dfd23ed1d041::t_c30a04bad200af 34-35,261
+docs/USING_HDF5_AND_CMake.txt
+  s_a1dfd23ed1d041::t_66b01bf9d3c9c5 40,202
+SZ3/README.md
+  s_a1dfd23ed1d041::t_c92d2989721fbd 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f03ddc063c05197dcecc363974aba86fe4914a74",
+  "prompts": {},
+  "sessions": {
+    "s_a1dfd23ed1d041": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a50d1e9-9b8c-47d3-96d3-e9ebde779903",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "M. Scot Breitenfeld <brtnfld@hdfgroup.org>"
+    }
+  }
+}
