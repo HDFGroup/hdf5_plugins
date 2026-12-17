@@ -31,9 +31,8 @@ Obtaining HDF5 Filter source code
 
 CMake version
    1. We suggest you obtain the latest CMake from the Kitware web site.
-      The HDF5 Filters 1."Y.X" product requires a minimum CMake version 3.18,
-      where "Y.X" is the current HDF5 release version. If you are using
-      VS2022, the minimum version is 3.21.
+      The HDF5 Filters 1."Y.X" product requires a minimum CMake version 3.24,
+      where "Y.X" is the current HDF5 release version.
 
 Note:
    To change the install prefix from the platform defaults initialize
@@ -259,8 +258,7 @@ IV. Further considerations
 ========================================================================
 
    1. We suggest you obtain the latest CMake for windows from the Kitware
-      web site. The HDF5 1."Y.X" product requires a minimum CMake version 3.18.
-      If you are using VS2022, the CMake minimum version is 3.21.
+      web site. The HDF5 Filters 1."Y.X" product requires a minimum CMake version 3.24.
 
    2. If you are building on Apple Darwin platforms, you should add the
       following options:

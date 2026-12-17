@@ -9,7 +9,7 @@
 # If you do not have access to either file, you may request a copy from
 # help@hdfgroup.org.
 #
-cmake_minimum_required (VERSION 3.18)
+cmake_minimum_required (VERSION 3.24)
 project (H5PLExamples C)
 
 #-----------------------------------------------------------------------------
@@ -110,8 +110,8 @@ if (NOT MINGW AND NOT H5PL_ALLOW_EXTERNAL_SUPPORT MATCHES "GIT")
 endif ()
 
 # SZ3 filter
-#   SZ3 has no decode-only build, and its CMake requires CMake 3.19
-if (NOT MINGW AND NOT DISABLE_H5PL_ENCODER AND CMAKE_VERSION VERSION_GREATER_EQUAL "3.19")
+#   SZ3 has no decode-only build
+if (NOT MINGW AND NOT DISABLE_H5PL_ENCODER)
   set (SZ3_AVAILABLE 1)
 endif ()
 

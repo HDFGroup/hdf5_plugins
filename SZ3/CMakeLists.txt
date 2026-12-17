@@ -14,24 +14,8 @@
 # This integrates the upstream H5Z-SZ3 filter (tools/H5Z-SZ3 of SZ3, via git
 # subtree) with the HDF Group's hdf5_plugins build system and testing infrastructure.
 
-cmake_minimum_required(VERSION 3.19)
+cmake_minimum_required(VERSION 3.24)
 project(H5SZ3 C CXX)
-
-if (POLICY CMP0074)
-  # find_package() uses <PackageName>_ROOT variables.
-  cmake_policy(SET CMP0074 NEW)
-endif ()
-
-if (POLICY CMP0083)
-  # To control generation of Position Independent Executable (PIE) or not,
-  # some flags are required at link time.
-  cmake_policy(SET CMP0083 NEW)
-endif ()
-
-# Avoid warning about DOWNLOAD_EXTRACT_TIMESTAMP in CMake 3.24:
-if (CMAKE_VERSION VERSION_GREATER_EQUAL "3.24.0")
-    cmake_policy(SET CMP0135 NEW)
-endif()
 
 #-----------------------------------------------------------------------------
 # Verify SZ3 subtree exists
@@ -132,9 +116,9 @@ set(SZ3_USE_BUNDLED_ZSTD ON)
 # (H5SZ3_INSTALL_LIB_DIR, set above by BASIC_SETTINGS).
 set(SZ3_INSTALL ON)
 set(H5Z_SZ3_PLUGIN_INSTALL_DIR ${H5SZ3_INSTALL_LIB_DIR})
-# SZ3 declares H5Z_SZ3_PLUGIN_INSTALL_DIR as a cache entry. Before CMake 3.21
-# (policy CMP0126), creating that entry hides the variable above on the first
-# configure. An internal entry, rewritten on every configure, prevents that and
+# SZ3 declares H5Z_SZ3_PLUGIN_INSTALL_DIR as a cache entry. Its CMakeLists.txt
+# sets policies to CMake 3.19, so CMP0126 is OLD there, and creating that entry
+# hides the variable above on the first configure. An internal entry, rewritten on every configure, prevents that and
 # still follows changes to H5SZ3_INSTALL_LIB_DIR.
 set(H5Z_SZ3_PLUGIN_INSTALL_DIR "${H5Z_SZ3_PLUGIN_INSTALL_DIR}" CACHE INTERNAL "")
 add_subdirectory(SZ3)

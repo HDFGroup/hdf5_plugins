@@ -9,24 +9,8 @@
 # If you do not have access to either file, you may request a copy from
 # help@hdfgroup.org.
 #
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.24)
 project (H5PL C)
-
-if (POLICY CMP0074)
-  # find_package() uses <PackageName>_ROOT variables.
-  cmake_policy (SET CMP0074 NEW)
-endif ()
-
-if (POLICY CMP0083)
-  # To control generation of Position Independent Executable (PIE) or not,
-  # some flags are required at link time.
-  cmake_policy (SET CMP0083 NEW)
-endif ()
-
-# Avoid warning about DOWNLOAD_EXTRACT_TIMESTAMP in CMake 3.24:
-if (CMAKE_VERSION VERSION_GREATER_EQUAL "3.24.0")
-    cmake_policy(SET CMP0135 NEW)
-endif()
 
 if (NOT DEFINED HDF5_PACKAGE_NAME)
   set (HDF5_PACKAGE_NAME "hdf5")
@@ -188,8 +172,8 @@ else ()
 endif ()
 
 # SZ3 filter
-#   SZ3 has no decode-only build, and its CMake requires CMake 3.19
-if (NOT MINGW AND NOT DISABLE_H5PL_ENCODER AND CMAKE_VERSION VERSION_GREATER_EQUAL "3.19")
+#   SZ3 has no decode-only build
+if (NOT MINGW AND NOT DISABLE_H5PL_ENCODER)
   FILTER_OPTION (SZ3)
 else ()
   set (ENABLE_SZ3 OFF CACHE BOOL "" FORCE)
