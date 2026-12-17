@@ -51,8 +51,7 @@ The filter source is part of this repository; no submodule initialization is nee
 
 The wrapper (`src/CMakeLists.txt`) adds the upstream `HDF5-Blosc2/CMakeLists.txt` with
 `add_subdirectory()` and hands it the HDF5 and c-blosc2 that this project configured, so the
-upstream build does not look for or download its own. The upstream CMake requires CMake 3.24;
-with an older CMake, `ENABLE_BLOSC2` is turned off.
+upstream build does not look for or download its own.
 
 ```bash
 cd hdf5_plugins

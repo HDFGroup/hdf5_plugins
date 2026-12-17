@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.24)
 
 # Enable MACOSX_RPATH by default
 cmake_policy(SET CMP0042 NEW)
