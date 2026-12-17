@@ -1,0 +1,21 @@
+BLOSC2/config/cmake/H5BLOSC2Macros.cmake
+  s_a1dfd23ed1d041::t_cb30daa287f081 35-37
+CMakeLists.txt
+  s_a1dfd23ed1d041::t_6e9b04ea34674e 126-139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5bb8cdecd53508956ea55cbcf6d2ea94c2a22a2e",
+  "prompts": {},
+  "sessions": {
+    "s_a1dfd23ed1d041": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a50d1e9-9b8c-47d3-96d3-e9ebde779903",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "M. Scot Breitenfeld <brtnfld@hdfgroup.org>"
+    }
+  }
+}
