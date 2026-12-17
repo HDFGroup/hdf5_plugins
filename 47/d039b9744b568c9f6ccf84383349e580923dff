@@ -1,0 +1,26 @@
+.github/workflows/remove-files.yml
+  h_ec7c85911bb3c3 68
+CMakeLists.txt
+  h_ec7c85911bb3c3 55
+CMakePresets.json
+  h_ec7c85911bb3c3 13
+ZSTD/src/H5Zzstd.c
+  h_ec7c85911bb3c3 31-51,68,115,156,174-177,184
+config/cmake/HDF5PLconfig.cmake
+  h_ec7c85911bb3c3 38
+docs/INSTALL_With_CMake.txt
+  h_ec7c85911bb3c3 797,800,803,805,815,818
+docs/RegisteredFilterPlugins.md
+  h_ec7c85911bb3c3 67-68,976-1098
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "47d039b9744b568c9f6ccf84383349e580923dff",
+  "prompts": {},
+  "humans": {
+    "h_ec7c85911bb3c3": {
+      "author": "M. Scot Breitenfeld <brtnfld@hdfgroup.org>"
+    }
+  }
+}
