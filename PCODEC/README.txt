@@ -23,10 +23,10 @@ User-set (all optional):
 Set by the filter's set_local callback:
   [3] filter format revision (1)
   [4] pcodec dtype code (PCO_TYPE_* in cpcodec.h)
-  [5] element size in bytes
-  [6] dataset byte order, 0 = little endian, 1 = big endian
-  [7] chunk rank
-  [8...] chunk dimensions, slowest-varying first
+  [5] dataset byte order, 0 = little endian, 1 = big endian
+  [6] chunk rank
+  [7...] chunk dimensions, slowest-varying first
+The element size is not stored, because the pcodec dtype code implies it.
 
 Choosing the axis
 -----------------
