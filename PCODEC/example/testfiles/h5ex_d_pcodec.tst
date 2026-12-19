@@ -5,7 +5,7 @@ pcodec filter is available for encoding and decoding.
 ....Close the file and reopen for reading ........
 Filter info is available from the dataset creation property
    Filter identifier is 400
-   Number of parameters is 10, compression level 8, axis 0, pcodec dtype 3
+   Number of parameters is 9, compression level 8, axis 0, pcodec dtype 3
    To find more about the filter check HDF5 pcodec filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
 ....Reading pcodec compressed data ................
 PCODEC number of differing array elements=0

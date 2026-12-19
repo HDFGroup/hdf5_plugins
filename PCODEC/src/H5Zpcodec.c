@@ -8,7 +8,7 @@
  * Each compressed chunk is a pcodec "standalone" file, so a chunk read out
  * with H5Dread_chunk can be decompressed by any pcodec implementation.
  *
- * cd_values layout (8 + chunk rank values after set_local):
+ * cd_values layout (7 + chunk rank values after set_local):
  *   [0] compression level, 0-12 (default 8).                 User-set, optional.
  *   [1] max elements per pcodec page, 0 = library default.   User-set, optional.
  *   [2] axis to compress along: 0 = the chunk as stored      User-set, optional.
@@ -18,10 +18,11 @@
  *       samples as one run.
  *   [3] filter format revision (currently 1).                Set by set_local.
  *   [4] pcodec dtype code (PCO_TYPE_* in cpcodec.h).         Set by set_local.
- *   [5] element size in bytes.                               Set by set_local.
- *   [6] dataset byte order: 0 = little, 1 = big endian.      Set by set_local.
- *   [7] chunk rank (number of dimensions).                   Set by set_local.
- *   [8...] chunk dimensions, slowest-varying first.          Set by set_local.
+ *   [5] dataset byte order: 0 = little, 1 = big endian.      Set by set_local.
+ *   [6] chunk rank (number of dimensions).                   Set by set_local.
+ *   [7...] chunk dimensions, slowest-varying first.          Set by set_local.
+ *
+ * The element size is not stored; the pcodec dtype code implies it.
  */
 
 #include <stdint.h>
@@ -41,7 +42,7 @@
 
 #define H5Z_PCODEC_FORMAT_REV    1
 #define H5Z_PCODEC_NUSER         3 /* user-settable values */
-#define H5Z_PCODEC_NFIXED        8 /* values before the chunk dimensions */
+#define H5Z_PCODEC_NFIXED        7 /* values before the chunk dimensions */
 #define H5Z_PCODEC_MAX_NPARAMS   (H5Z_PCODEC_NFIXED + H5S_MAX_RANK)
 #define H5Z_PCODEC_DEFAULT_LEVEL 8
 #define H5Z_PCODEC_MAX_LEVEL     12
@@ -103,6 +104,31 @@ const void *
 H5PLget_plugin_info(void)
 {
     return H5Z_PCODEC;
+}
+
+/* Element size in bytes of a pcodec dtype code; 0 if the code is unknown. */
+static size_t
+pcodec_dtype_size(unsigned char dtype)
+{
+    switch (dtype) {
+        case PCO_TYPE_U8:
+        case PCO_TYPE_I8:
+            return 1;
+        case PCO_TYPE_U16:
+        case PCO_TYPE_I16:
+        case PCO_TYPE_F16:
+            return 2;
+        case PCO_TYPE_U32:
+        case PCO_TYPE_I32:
+        case PCO_TYPE_F32:
+            return 4;
+        case PCO_TYPE_U64:
+        case PCO_TYPE_I64:
+        case PCO_TYPE_F64:
+            return 8;
+        default:
+            return 0;
+    }
 }
 
 /* Map an HDF5 datatype to a pcodec dtype code; 0 if unsupported. */
@@ -213,9 +239,8 @@ H5Z_pcodec_set_local(hid_t dcpl_id, hid_t type_id, hid_t space_id)
     }
     out[3] = H5Z_PCODEC_FORMAT_REV;
     out[4] = dtype;
-    out[5] = (unsigned int)elsize;
-    out[6] = (elsize > 1 && H5Tget_order(type_id) == H5T_ORDER_BE) ? 1 : 0;
-    out[7] = (unsigned int)ndims;
+    out[5] = (elsize > 1 && H5Tget_order(type_id) == H5T_ORDER_BE) ? 1 : 0;
+    out[6] = (unsigned int)ndims;
     for (i = 0; i < ndims; i++)
         out[H5Z_PCODEC_NFIXED + i] = (unsigned int)chunk_dims[i]; /* chunk dims are < 2^32 */
 
@@ -306,7 +331,7 @@ static int
 pcodec_axis_shape(size_t cd_nelmts, const unsigned int cd_values[], size_t *nelmts, size_t *outer,
                   size_t *rows, size_t *cols)
 {
-    unsigned int ndims = cd_values[7];
+    unsigned int ndims = cd_values[6];
     unsigned int axis  = cd_values[2];
     unsigned int i;
     size_t       n = 1, before = 1, after = 1;
@@ -354,13 +379,12 @@ H5Z_filter_pcodec(unsigned int flags, size_t cd_nelmts, const unsigned int cd_va
                   cd_values[3]);
         return 0;
     }
-    dtype  = (unsigned char)cd_values[4];
-    elsize = cd_values[5];
-    swap   = (elsize > 1) && ((cd_values[6] != 0) != (host_is_big_endian() != 0));
-    if (elsize == 0) {
-        PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "invalid element size");
+    dtype = (unsigned char)cd_values[4];
+    if (cd_values[4] > 255 || 0 == (elsize = pcodec_dtype_size(dtype))) {
+        PUSH_ERR2("H5Z_filter_pcodec", H5E_CALLBACK, "unknown pcodec dtype code %u", cd_values[4]);
         return 0;
     }
+    swap = (elsize > 1) && ((cd_values[5] != 0) != (host_is_big_endian() != 0));
     if ((reorder = pcodec_axis_shape(cd_nelmts, cd_values, &chunk_nelmts, &outer, &rows, &cols)) < 0 ||
         chunk_nelmts > SIZE_MAX / elsize) {
         PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "invalid pcodec chunk shape parameters");
