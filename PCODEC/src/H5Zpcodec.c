@@ -1,0 +1,492 @@
+/*
+ * Pcodec (pco) HDF5 filter
+ *
+ * Pcodec is a lossless codec for numerical sequences (integers and floats).
+ * See https://github.com/pcodec/pcodec. This filter calls the C bindings
+ * (the `cpcodec` crate, pco_c/ in the pcodec repository).
+ *
+ * Each compressed chunk is a pcodec "standalone" file, so a chunk read out
+ * with H5Dread_chunk can be decompressed by any pcodec implementation.
+ *
+ * cd_values layout (7 + chunk rank values after set_local):
+ *   [0] compression level, 0-12 (default 8).                 User-set, optional.
+ *   [1] max elements per pcodec page, 0 = library default.   User-set, optional.
+ *   [2] axis to compress along: 0 = the chunk as stored      User-set, optional.
+ *       (C order, default); k > 0 = make chunk dimension
+ *       k-1 the contiguous one before compressing. For
+ *       (time, channel) data, 1 compresses each channel's
+ *       samples as one run.
+ *   [3] filter format revision (currently 1).                Set by set_local.
+ *   [4] pcodec dtype code (PCO_TYPE_* in cpcodec.h).         Set by set_local.
+ *   [5] dataset byte order: 0 = little, 1 = big endian.      Set by set_local.
+ *   [6] chunk rank (number of dimensions).                   Set by set_local.
+ *   [7...] chunk dimensions, slowest-varying first.          Set by set_local.
+ *
+ * The element size is not stored; the pcodec dtype code implies it.
+ */
+
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "H5PLextern.h"
+
+#include "cpcodec.h"
+
+/* PROTOTYPE: this filter has no registered identifier yet. 400 is in the
+ * 256-511 range that The HDF Group reserves for temporary testing. Replace
+ * it with the identifier The HDF Group assigns before release. */
+#ifndef H5Z_FILTER_PCODEC
+#define H5Z_FILTER_PCODEC 400
+#endif
+
+#define H5Z_PCODEC_FORMAT_REV    1
+#define H5Z_PCODEC_NUSER         3 /* user-settable values */
+#define H5Z_PCODEC_NFIXED        7 /* values before the chunk dimensions */
+#define H5Z_PCODEC_MAX_NPARAMS   (H5Z_PCODEC_NFIXED + H5S_MAX_RANK)
+#define H5Z_PCODEC_DEFAULT_LEVEL 8
+#define H5Z_PCODEC_MAX_LEVEL     12
+
+#define PUSH_ERR(func, minor, str)                                                                           \
+    H5Epush(H5E_DEFAULT, __FILE__, func, __LINE__, H5E_ERR_CLS, H5E_PLINE, minor, str)
+#define PUSH_ERR2(func, minor, str, arg)                                                                     \
+    H5Epush(H5E_DEFAULT, __FILE__, func, __LINE__, H5E_ERR_CLS, H5E_PLINE, minor, str, arg)
+
+static htri_t H5Z_pcodec_can_apply(hid_t dcpl_id, hid_t type_id, hid_t space_id);
+static herr_t H5Z_pcodec_set_local(hid_t dcpl_id, hid_t type_id, hid_t space_id);
+static size_t H5Z_filter_pcodec(unsigned int flags, size_t cd_nelmts, const unsigned int cd_values[],
+                                size_t nbytes, size_t *buf_size, void **buf);
+
+#define H5Z_PCODEC_NAME                                                                                      \
+    "HDF5 pcodec filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/"                     \
+    "RegisteredFilterPlugins.md"
+
+#if H5_VERSION_GE(2, 3, 0)
+const H5Z_class3_t H5Z_PCODEC[1] = {{
+    H5Z_CLASS_T_VERS_3,
+    (H5Z_filter_t)H5Z_FILTER_PCODEC,
+#ifdef FILTER_DECODE_ONLY
+    0,
+#else
+    1,
+#endif
+    1,
+    H5Z_PCODEC_NAME,
+    (H5Z_can_apply_func_t)H5Z_pcodec_can_apply,
+    (H5Z_set_local_func_t)H5Z_pcodec_set_local,
+    (H5Z_func_t)H5Z_filter_pcodec,
+    H5Z_FEAT_FILTER_THREADSAFE | H5Z_FEAT_FILTER_NO_H5_CALLS,
+}};
+#else
+const H5Z_class2_t H5Z_PCODEC[1] = {{
+    H5Z_CLASS_T_VERS,
+    (H5Z_filter_t)H5Z_FILTER_PCODEC,
+#ifdef FILTER_DECODE_ONLY
+    0,
+#else
+    1,
+#endif
+    1,
+    H5Z_PCODEC_NAME,
+    (H5Z_can_apply_func_t)H5Z_pcodec_can_apply,
+    (H5Z_set_local_func_t)H5Z_pcodec_set_local,
+    (H5Z_func_t)H5Z_filter_pcodec,
+}};
+#endif
+
+H5PL_type_t
+H5PLget_plugin_type(void)
+{
+    return H5PL_TYPE_FILTER;
+}
+
+const void *
+H5PLget_plugin_info(void)
+{
+    return H5Z_PCODEC;
+}
+
+/* Element size in bytes of a pcodec dtype code; 0 if the code is unknown. */
+static size_t
+pcodec_dtype_size(unsigned char dtype)
+{
+    switch (dtype) {
+        case PCO_TYPE_U8:
+        case PCO_TYPE_I8:
+            return 1;
+        case PCO_TYPE_U16:
+        case PCO_TYPE_I16:
+        case PCO_TYPE_F16:
+            return 2;
+        case PCO_TYPE_U32:
+        case PCO_TYPE_I32:
+        case PCO_TYPE_F32:
+            return 4;
+        case PCO_TYPE_U64:
+        case PCO_TYPE_I64:
+        case PCO_TYPE_F64:
+            return 8;
+        default:
+            return 0;
+    }
+}
+
+/* Map an HDF5 datatype to a pcodec dtype code; 0 if unsupported. */
+static unsigned char
+pcodec_dtype_from_h5(hid_t type_id, size_t *elsize)
+{
+    H5T_class_t cls  = H5Tget_class(type_id);
+    size_t      size = H5Tget_size(type_id);
+
+    *elsize = size;
+    if (cls == H5T_INTEGER) {
+        H5T_sign_t sign = H5Tget_sign(type_id);
+        int        is_signed;
+
+        if (sign == H5T_SGN_ERROR)
+            return 0;
+        is_signed = (sign == H5T_SGN_2);
+        switch (size) {
+            case 1:
+                return is_signed ? PCO_TYPE_I8 : PCO_TYPE_U8;
+            case 2:
+                return is_signed ? PCO_TYPE_I16 : PCO_TYPE_U16;
+            case 4:
+                return is_signed ? PCO_TYPE_I32 : PCO_TYPE_U32;
+            case 8:
+                return is_signed ? PCO_TYPE_I64 : PCO_TYPE_U64;
+            default:
+                return 0;
+        }
+    }
+    if (cls == H5T_FLOAT) {
+        size_t spos, epos, esize, mpos, msize;
+
+        if (H5Tget_fields(type_id, &spos, &epos, &esize, &mpos, &msize) < 0)
+            return 0;
+        /* Only IEEE 754 binary16/32/64 layouts */
+        if (size == 2 && spos == 15 && epos == 10 && esize == 5 && mpos == 0 && msize == 10)
+            return PCO_TYPE_F16;
+        if (size == 4 && spos == 31 && epos == 23 && esize == 8 && mpos == 0 && msize == 23)
+            return PCO_TYPE_F32;
+        if (size == 8 && spos == 63 && epos == 52 && esize == 11 && mpos == 0 && msize == 52)
+            return PCO_TYPE_F64;
+    }
+    return 0;
+}
+
+static htri_t
+H5Z_pcodec_can_apply(hid_t dcpl_id, hid_t type_id, hid_t space_id)
+{
+    size_t      elsize;
+    H5T_order_t order;
+
+    (void)dcpl_id;
+    (void)space_id;
+
+    if (pcodec_dtype_from_h5(type_id, &elsize) == 0) {
+        PUSH_ERR("H5Z_pcodec_can_apply", H5E_BADTYPE,
+                 "pcodec filter supports only 8/16/32/64-bit integers and IEEE 16/32/64-bit floats");
+        return 0;
+    }
+    order = H5Tget_order(type_id);
+    if (elsize > 1 && order != H5T_ORDER_LE && order != H5T_ORDER_BE) {
+        PUSH_ERR("H5Z_pcodec_can_apply", H5E_BADTYPE, "pcodec filter needs little or big endian data");
+        return 0;
+    }
+    return 1;
+}
+
+static herr_t
+H5Z_pcodec_set_local(hid_t dcpl_id, hid_t type_id, hid_t space_id)
+{
+    unsigned int  flags;
+    size_t        nelmts = H5Z_PCODEC_MAX_NPARAMS;
+    unsigned int  values[H5Z_PCODEC_MAX_NPARAMS];
+    unsigned int  out[H5Z_PCODEC_MAX_NPARAMS];
+    hsize_t       chunk_dims[H5S_MAX_RANK];
+    int           ndims, i;
+    size_t        elsize;
+    unsigned char dtype;
+
+    (void)space_id;
+
+    memset(values, 0, sizeof(values));
+    if (H5Pget_filter_by_id2(dcpl_id, H5Z_FILTER_PCODEC, &flags, &nelmts, values, 0, NULL, NULL) < 0) {
+        PUSH_ERR("H5Z_pcodec_set_local", H5E_CANTGET, "can't get pcodec filter parameters");
+        return -1;
+    }
+
+    if ((ndims = H5Pget_chunk(dcpl_id, H5S_MAX_RANK, chunk_dims)) <= 0) {
+        PUSH_ERR("H5Z_pcodec_set_local", H5E_CANTGET, "pcodec filter needs a chunked dataset");
+        return -1;
+    }
+
+    if (0 == (dtype = pcodec_dtype_from_h5(type_id, &elsize))) {
+        PUSH_ERR("H5Z_pcodec_set_local", H5E_BADTYPE, "unsupported datatype for pcodec filter");
+        return -1;
+    }
+
+    out[0] = (nelmts > 0) ? values[0] : H5Z_PCODEC_DEFAULT_LEVEL;
+    if (out[0] > H5Z_PCODEC_MAX_LEVEL)
+        out[0] = H5Z_PCODEC_MAX_LEVEL;
+    out[1] = (nelmts > 1) ? values[1] : 0;
+    out[2] = (nelmts > 2) ? values[2] : 0;
+    if (out[2] > (unsigned int)ndims) {
+        PUSH_ERR("H5Z_pcodec_set_local", H5E_BADVALUE,
+                 "pcodec axis parameter is larger than the number of chunk dimensions");
+        return -1;
+    }
+    out[3] = H5Z_PCODEC_FORMAT_REV;
+    out[4] = dtype;
+    out[5] = (elsize > 1 && H5Tget_order(type_id) == H5T_ORDER_BE) ? 1 : 0;
+    out[6] = (unsigned int)ndims;
+    for (i = 0; i < ndims; i++)
+        out[H5Z_PCODEC_NFIXED + i] = (unsigned int)chunk_dims[i]; /* chunk dims are < 2^32 */
+
+    if (H5Pmodify_filter(dcpl_id, H5Z_FILTER_PCODEC, flags, (size_t)(H5Z_PCODEC_NFIXED + ndims), out) < 0) {
+        PUSH_ERR("H5Z_pcodec_set_local", H5E_CANTSET, "can't set pcodec filter parameters");
+        return -1;
+    }
+    return 0;
+}
+
+static int
+host_is_big_endian(void)
+{
+    const uint16_t one = 1;
+    return *(const unsigned char *)&one == 0;
+}
+
+static void
+byteswap_inplace(void *data, size_t n, size_t elsize)
+{
+    unsigned char *p = (unsigned char *)data;
+    size_t         i, j;
+
+    if (elsize <= 1)
+        return;
+    for (i = 0; i < n; i++, p += elsize)
+        for (j = 0; j < elsize / 2; j++) {
+            unsigned char t   = p[j];
+            p[j]              = p[elsize - 1 - j];
+            p[elsize - 1 - j] = t;
+        }
+}
+
+/* Treat src as `outer` slabs of rows x cols elements and write each slab
+ * transposed (cols x rows) to dst. Moving chunk dimension k to the end is
+ * this with outer = product of dims before k, rows = dims[k] and cols =
+ * product of dims after k; the inverse swaps rows and cols. */
+#define PCODEC_TILE 32
+#define PCODEC_TRANSPOSE_T(T)                                                                                \
+    do {                                                                                                     \
+        const T *s = (const T *)src;                                                                         \
+        T       *d = (T *)dst;                                                                               \
+        for (o = 0; o < outer; o++, s += rows * cols, d += rows * cols)                                      \
+            for (r0 = 0; r0 < rows; r0 += PCODEC_TILE)                                                       \
+                for (c0 = 0; c0 < cols; c0 += PCODEC_TILE) {                                                 \
+                    size_t r1 = r0 + PCODEC_TILE < rows ? r0 + PCODEC_TILE : rows;                           \
+                    size_t c1 = c0 + PCODEC_TILE < cols ? c0 + PCODEC_TILE : cols;                           \
+                    for (r = r0; r < r1; r++)                                                                \
+                        for (c = c0; c < c1; c++)                                                            \
+                            d[c * rows + r] = s[r * cols + c];                                               \
+                }                                                                                            \
+    } while (0)
+
+static void
+transpose_slabs(const void *src, void *dst, size_t outer, size_t rows, size_t cols, size_t elsize)
+{
+    size_t o, r0, c0, r, c;
+
+    switch (elsize) {
+        case 1:
+            PCODEC_TRANSPOSE_T(uint8_t);
+            break;
+        case 2:
+            PCODEC_TRANSPOSE_T(uint16_t);
+            break;
+        case 4:
+            PCODEC_TRANSPOSE_T(uint32_t);
+            break;
+        case 8:
+            PCODEC_TRANSPOSE_T(uint64_t);
+            break;
+        default: {
+            const unsigned char *s = (const unsigned char *)src;
+            unsigned char       *d = (unsigned char *)dst;
+            for (o = 0; o < outer; o++, s += rows * cols * elsize, d += rows * cols * elsize)
+                for (r = 0; r < rows; r++)
+                    for (c = 0; c < cols; c++)
+                        memcpy(d + (c * rows + r) * elsize, s + (r * cols + c) * elsize, elsize);
+        }
+    }
+}
+
+/* Work out the slab shape for the axis parameter. Returns 1 if the chunk
+ * needs reordering, 0 if not (axis off, or the reorder is a no-op), and -1
+ * if the stored chunk shape is invalid. *nelmts gets the chunk's element
+ * count either way. */
+static int
+pcodec_axis_shape(size_t cd_nelmts, const unsigned int cd_values[], size_t *nelmts, size_t *outer,
+                  size_t *rows, size_t *cols)
+{
+    unsigned int ndims = cd_values[6];
+    unsigned int axis  = cd_values[2];
+    unsigned int i;
+    size_t       n = 1, before = 1, after = 1;
+
+    if (ndims == 0 || ndims > H5S_MAX_RANK || cd_nelmts < H5Z_PCODEC_NFIXED + (size_t)ndims || axis > ndims)
+        return -1;
+    for (i = 0; i < ndims; i++) {
+        size_t dim = cd_values[H5Z_PCODEC_NFIXED + i];
+        if (dim == 0 || n > SIZE_MAX / dim)
+            return -1;
+        n *= dim;
+        if (axis > 0 && i < axis - 1)
+            before *= dim;
+        else if (axis > 0 && i > axis - 1)
+            after *= dim;
+    }
+    *nelmts = n;
+    if (axis == 0)
+        return 0;
+    *outer = before;
+    *rows  = cd_values[H5Z_PCODEC_NFIXED + axis - 1];
+    *cols  = after;
+    return (*rows > 1 && *cols > 1) ? 1 : 0;
+}
+
+static size_t
+H5Z_filter_pcodec(unsigned int flags, size_t cd_nelmts, const unsigned int cd_values[], size_t nbytes,
+                  size_t *buf_size, void **buf)
+{
+    void         *outbuf = NULL;
+    void         *tmp    = NULL;
+    size_t        out_size;
+    unsigned char dtype;
+    size_t        elsize;
+    int           swap, reorder;
+    size_t        chunk_nelmts = 0, outer = 1, rows = 1, cols = 1;
+
+    if (cd_nelmts < H5Z_PCODEC_NFIXED) {
+        PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK,
+                 "pcodec filter parameters are missing (set_local not run)");
+        return 0;
+    }
+    if (cd_values[3] != H5Z_PCODEC_FORMAT_REV) {
+        PUSH_ERR2("H5Z_filter_pcodec", H5E_CALLBACK, "unknown pcodec filter format revision %u",
+                  cd_values[3]);
+        return 0;
+    }
+    dtype = (unsigned char)cd_values[4];
+    if (cd_values[4] > 255 || 0 == (elsize = pcodec_dtype_size(dtype))) {
+        PUSH_ERR2("H5Z_filter_pcodec", H5E_CALLBACK, "unknown pcodec dtype code %u", cd_values[4]);
+        return 0;
+    }
+    swap = (elsize > 1) && ((cd_values[5] != 0) != (host_is_big_endian() != 0));
+    if ((reorder = pcodec_axis_shape(cd_nelmts, cd_values, &chunk_nelmts, &outer, &rows, &cols)) < 0 ||
+        chunk_nelmts > SIZE_MAX / elsize) {
+        PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "invalid pcodec chunk shape parameters");
+        return 0;
+    }
+
+    if (flags & H5Z_FLAG_REVERSE) {
+        /* Decompress */
+        size_t        cap       = chunk_nelmts;
+        size_t        n_written = 0;
+        enum PcoError err;
+
+        if (NULL == (outbuf = H5allocate_memory(cap * elsize, false))) {
+            PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "can't allocate pcodec decompression buffer");
+            return 0;
+        }
+        err = pco_standalone_simple_decompress_into(*buf, nbytes, dtype, outbuf, (size_t)cap, &n_written);
+        if (err != PcoSuccess) {
+            PUSH_ERR2("H5Z_filter_pcodec", H5E_CALLBACK, "pcodec decompression failed (error %d)", (int)err);
+            goto error;
+        }
+        if (swap)
+            byteswap_inplace(outbuf, n_written, elsize);
+        if (reorder) {
+            void *restored;
+
+            if (n_written != chunk_nelmts) {
+                PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "pcodec chunk has the wrong number of elements");
+                goto error;
+            }
+            if (NULL == (restored = H5allocate_memory(cap * elsize, false))) {
+                PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "can't allocate pcodec reorder buffer");
+                goto error;
+            }
+            /* stored as (outer, cols, rows); restore (outer, rows, cols) */
+            transpose_slabs(outbuf, restored, outer, cols, rows, elsize);
+            H5free_memory(outbuf);
+            outbuf = restored;
+        }
+        out_size = n_written * elsize;
+    }
+    else {
+#ifdef FILTER_DECODE_ONLY
+        PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "Filter present but encoding disabled");
+        return 0;
+#else
+        /* Compress */
+        size_t         n   = nbytes / elsize;
+        size_t         cap = pco_standalone_guarantee_file_size(n, dtype);
+        PcoChunkConfig config;
+        const void    *src = *buf;
+        enum PcoError  err;
+
+        if (nbytes % elsize != 0) {
+            PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "chunk size is not a multiple of the element size");
+            return 0;
+        }
+        if (cap == 0) {
+            PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "pcodec can't bound the compressed size");
+            return 0;
+        }
+        if (reorder && n != chunk_nelmts) {
+            PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "chunk size does not match the pcodec chunk shape");
+            return 0;
+        }
+        if (swap || reorder) {
+            if (NULL == (tmp = malloc(nbytes))) {
+                PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "can't allocate pcodec staging buffer");
+                return 0;
+            }
+            if (reorder)
+                transpose_slabs(*buf, tmp, outer, rows, cols, elsize);
+            else
+                memcpy(tmp, *buf, nbytes);
+            if (swap)
+                byteswap_inplace(tmp, n, elsize);
+            src = tmp;
+        }
+        if (NULL == (outbuf = H5allocate_memory(cap, false))) {
+            PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "can't allocate pcodec compression buffer");
+            goto error;
+        }
+        config.compression_level = cd_values[0];
+        config.max_page_n        = cd_values[1];
+        err = pco_standalone_simple_compress_into(src, n, dtype, &config, outbuf, cap, &out_size);
+        if (err != PcoSuccess) {
+            PUSH_ERR2("H5Z_filter_pcodec", H5E_CALLBACK, "pcodec compression failed (error %d)", (int)err);
+            goto error;
+        }
+        free(tmp);
+        tmp = NULL;
+#endif
+    }
+
+    H5free_memory(*buf);
+    *buf      = outbuf;
+    *buf_size = out_size;
+    return out_size;
+
+error:
+    free(tmp);
+    if (outbuf)
+        H5free_memory(outbuf);
+    return 0;
+}
