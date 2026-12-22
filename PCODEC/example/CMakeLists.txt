@@ -9,7 +9,7 @@
 # If you do not have access to either file, you may request a copy from
 # help@hdfgroup.org.
 #
-cmake_minimum_required (VERSION 3.18)
+cmake_minimum_required (VERSION 3.24)
 project (HDF5PCODEC_EX C)
 
 set (dyn_examples
@@ -167,5 +167,55 @@ if (H5PL_BUILD_TESTING)
   ADD_H5_TEST (h5ex_d_pcodec)
 
   ADD_H5_DUMPFAIL_TEST (h5ex_d_pcodec_corrupt "pcodec decompression failed")
+
+  # --------------------------------------------------------------------
+  # Dump the committed file, so that a pcodec upgrade or a change in the
+  # chunk layout can't break existing files unnoticed. It has the same name
+  # as the file the example writes, so it goes in its own folder.
+  # --------------------------------------------------------------------
+  if (HDF5_BUILD_TOOLS OR HDF5_PROVIDES_TOOLS)
+    foreach (ref_file h5ex_d_pcodec.h5 h5ex_d_pcodec.ddl)
+      HDFTEST_COPY_FILE("${PROJECT_SOURCE_DIR}/testfiles/${ref_file}" "${PROJECT_BINARY_DIR}/reference/${ref_file}" "pcodec_reference_files")
+    endforeach ()
+    add_custom_target(pcodec_reference_files ALL COMMENT "Copying reference files needed by pcodec tests" DEPENDS ${pcodec_reference_files_list})
+    add_test (
+        NAME H5DUMP-h5ex_d_pcodec_reference
+        COMMAND "${CMAKE_COMMAND}"
+            -D "TEST_PROGRAM=${H5PL_HDF5_DUMP_EXECUTABLE}"
+            -D "TEST_ARGS:STRING=--enable-error-stack;-p;h5ex_d_pcodec.h5"
+            -D "TEST_FOLDER=${PROJECT_BINARY_DIR}/reference"
+            -D "TEST_OUTPUT=h5ex_d_pcodec.ddl.out"
+            -D "TEST_EXPECT=0"
+            -D "TEST_REFERENCE=h5ex_d_pcodec.ddl"
+            -D "TEST_MASK_MOD=YES"
+            -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"
+            -D "TEST_ENV_VAR=HDF5_PLUGIN_PATH"
+            -D "TEST_ENV_VALUE=${CMAKE_BINARY_DIR}/plugins"
+            -P "${H5PCODEC_RESOURCES_DIR}/runTest.cmake"
+    )
+  endif ()
+
+  # --------------------------------------------------------------------
+  # Datatypes, axes, page sizes and invalid input
+  # --------------------------------------------------------------------
+  if (NOT DISABLE_H5PCODEC_ENCODER)
+    add_executable (test_pcodec_filter ${PROJECT_SOURCE_DIR}/test_pcodec_filter.c)
+    TARGET_C_PROPERTIES (test_pcodec_filter ${LIB_TYPE})
+    target_link_libraries (test_pcodec_filter PRIVATE ${H5PL_HDF5_LINK_LIBS})
+    add_test (
+        NAME test_pcodec_filter
+        COMMAND "${CMAKE_COMMAND}"
+            -D "TEST_PROGRAM=$<TARGET_FILE:test_pcodec_filter>"
+            -D "TEST_ARGS:STRING="
+            -D "TEST_FOLDER=${PROJECT_BINARY_DIR}"
+            -D "TEST_EXPECT=0"
+            -D "TEST_SKIP_COMPARE=1"
+            -D "TEST_OUTPUT=test_pcodec_filter.out"
+            -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"
+            -D "TEST_ENV_VAR=HDF5_PLUGIN_PATH"
+            -D "TEST_ENV_VALUE=${CMAKE_BINARY_DIR}/plugins"
+            -P "${H5PCODEC_RESOURCES_DIR}/runTest.cmake"
+    )
+  endif ()
 
 endif ()

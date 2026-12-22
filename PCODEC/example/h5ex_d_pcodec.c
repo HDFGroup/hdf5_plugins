@@ -65,6 +65,14 @@ write_dataset(hid_t file_id, const char *name, hid_t file_type, hid_t mem_type, 
         printf("failed to write dataset %s.\n", name);
         goto done;
     }
+    /* Chunks may be compressed only when the dataset is closed, so a
+     * compression error can show up here */
+    if (H5Dclose(dset_id) < 0) {
+        dset_id = H5I_INVALID_HID;
+        printf("failed to close dataset %s.\n", name);
+        goto done;
+    }
+    dset_id   = H5I_INVALID_HID;
     ret_value = 0;
 
 done:
@@ -134,7 +142,11 @@ main(void)
     if (write_dataset(file_id, DATASET3, H5T_STD_I16LE, H5T_NATIVE_SHORT, ts_dims, ts_chunk, 3, cd_time,
                       wsht) < 0)
         goto done;
-    H5Fclose(file_id);
+    if (H5Fclose(file_id) < 0) {
+        file_id = H5I_INVALID_HID;
+        printf("failed to close %s.\n", FILENAME);
+        goto done;
+    }
     file_id = H5I_INVALID_HID;
     if (H5close() < 0) {
         printf("\nFAILED to close library\n");
@@ -161,18 +173,24 @@ main(void)
         printf("   Not expected filter\n");
 
     printf("....Reading pcodec compressed data ................\n");
-    if (H5Dread(dset_id, H5T_NATIVE_INT, H5S_ALL, H5S_ALL, H5P_DEFAULT, rint) < 0)
+    if (H5Dread(dset_id, H5T_NATIVE_INT, H5S_ALL, H5S_ALL, H5P_DEFAULT, rint) < 0) {
         printf("failed to read %s.\n", DATASET1);
+        goto done;
+    }
     H5Dclose(dset_id);
     if ((dset_id = H5Dopen(file_id, DATASET2, H5P_DEFAULT)) < 0)
         goto done;
-    if (H5Dread(dset_id, H5T_NATIVE_DOUBLE, H5S_ALL, H5S_ALL, H5P_DEFAULT, rdbl) < 0)
+    if (H5Dread(dset_id, H5T_NATIVE_DOUBLE, H5S_ALL, H5S_ALL, H5P_DEFAULT, rdbl) < 0) {
         printf("failed to read %s.\n", DATASET2);
+        goto done;
+    }
     H5Dclose(dset_id);
     if ((dset_id = H5Dopen(file_id, DATASET3, H5P_DEFAULT)) < 0)
         goto done;
-    if (H5Dread(dset_id, H5T_NATIVE_SHORT, H5S_ALL, H5S_ALL, H5P_DEFAULT, rsht) < 0)
+    if (H5Dread(dset_id, H5T_NATIVE_SHORT, H5S_ALL, H5S_ALL, H5P_DEFAULT, rsht) < 0) {
         printf("failed to read %s.\n", DATASET3);
+        goto done;
+    }
 
     for (i = 0; i < DIM0; i++)
         for (j = 0; j < DIM1; j++) {
