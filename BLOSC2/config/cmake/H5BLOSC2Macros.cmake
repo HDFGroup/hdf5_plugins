@@ -32,7 +32,9 @@ macro (EXTERNAL_BLOSC2_LIBRARY compress_type)
   # Store the old value of the 'BUILD_EXAMPLES'
   set (BUILD_EXAMPLES_OLD ${BUILD_EXAMPLES})
   set (BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-  set (BUILD_PLUGINS OFF CACHE BOOL "" FORCE)
+  # C-Blosc2's plugin filters and codecs (ByteDelta, NDLZ, ZFP, ...) are needed
+  # to read data that other Blosc2 builds wrote with them
+  set (BUILD_PLUGINS ON CACHE BOOL "" FORCE)
   set (BLOSC_IS_SUBPROJECT ON CACHE BOOL "" FORCE)
   set (BLOSC_INSTALL OFF CACHE BOOL "" FORCE)
 
