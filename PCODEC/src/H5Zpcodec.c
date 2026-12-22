@@ -6,11 +6,15 @@
  * (the `cpcodec` crate, pco_c/ in the pcodec repository).
  *
  * Each compressed chunk is a pcodec "standalone" file, so a chunk read out
- * with H5Dread_chunk can be decompressed by any pcodec implementation.
+ * with H5Dread_chunk can be decompressed by any pcodec implementation. If the
+ * axis parameter is above 0, the values come out in the reordered (transposed)
+ * order, with the chosen chunk dimension moved last, and the caller has to
+ * restore the original order.
  *
  * cd_values layout (7 + chunk rank values after set_local):
  *   [0] compression level, 0-12 (default 8).                 User-set, optional.
- *   [1] max elements per pcodec page, 0 = library default.   User-set, optional.
+ *   [1] max elements per pcodec page, 0 = library default,   User-set, optional.
+ *       at most 2^24.
  *   [2] axis to compress along: 0 = the chunk as stored      User-set, optional.
  *       (C order, default); k > 0 = make chunk dimension
  *       k-1 the contiguous one before compressing. For
@@ -46,6 +50,8 @@
 #define H5Z_PCODEC_MAX_NPARAMS   (H5Z_PCODEC_NFIXED + H5S_MAX_RANK)
 #define H5Z_PCODEC_DEFAULT_LEVEL 8
 #define H5Z_PCODEC_MAX_LEVEL     12
+#define H5Z_PCODEC_DEFAULT_PAGE  262144u   /* 2^18, used when cd_values[1] is 0 */
+#define H5Z_PCODEC_MAX_PAGE      16777216u /* 2^24, most elements pcodec allows in one page */
 
 #define PUSH_ERR(func, minor, str)                                                                           \
     H5Epush(H5E_DEFAULT, __FILE__, func, __LINE__, H5E_ERR_CLS, H5E_PLINE, minor, str)
@@ -62,7 +68,7 @@ static size_t H5Z_filter_pcodec(unsigned int flags, size_t cd_nelmts, const unsi
     "RegisteredFilterPlugins.md"
 
 #if H5_VERSION_GE(2, 3, 0)
-const H5Z_class3_t H5Z_PCODEC[1] = {{
+static const H5Z_class3_t H5Z_PCODEC[1] = {{
     H5Z_CLASS_T_VERS_3,
     (H5Z_filter_t)H5Z_FILTER_PCODEC,
 #ifdef FILTER_DECODE_ONLY
@@ -78,7 +84,7 @@ const H5Z_class3_t H5Z_PCODEC[1] = {{
     H5Z_FEAT_FILTER_THREADSAFE | H5Z_FEAT_FILTER_NO_H5_CALLS,
 }};
 #else
-const H5Z_class2_t H5Z_PCODEC[1] = {{
+static const H5Z_class2_t H5Z_PCODEC[1] = {{
     H5Z_CLASS_T_VERS,
     (H5Z_filter_t)H5Z_FILTER_PCODEC,
 #ifdef FILTER_DECODE_ONLY
@@ -128,6 +134,24 @@ pcodec_dtype_size(unsigned char dtype)
             return 8;
         default:
             return 0;
+    }
+}
+
+/* Name of a PcoError value, for error messages. */
+static const char *
+pcodec_error_name(enum PcoError err)
+{
+    switch (err) {
+        case PcoSuccess:
+            return "PcoSuccess";
+        case PcoInvalidType:
+            return "PcoInvalidType";
+        case PcoCompressionError:
+            return "PcoCompressionError";
+        case PcoDecompressionError:
+            return "PcoDecompressionError";
+        default:
+            return "unknown error";
     }
 }
 
@@ -231,6 +255,10 @@ H5Z_pcodec_set_local(hid_t dcpl_id, hid_t type_id, hid_t space_id)
     if (out[0] > H5Z_PCODEC_MAX_LEVEL)
         out[0] = H5Z_PCODEC_MAX_LEVEL;
     out[1] = (nelmts > 1) ? values[1] : 0;
+    if (out[1] > H5Z_PCODEC_MAX_PAGE) {
+        PUSH_ERR("H5Z_pcodec_set_local", H5E_BADVALUE, "pcodec page size is larger than 2^24 elements");
+        return -1;
+    }
     out[2] = (nelmts > 2) ? values[2] : 0;
     if (out[2] > (unsigned int)ndims) {
         PUSH_ERR("H5Z_pcodec_set_local", H5E_BADVALUE,
@@ -241,8 +269,15 @@ H5Z_pcodec_set_local(hid_t dcpl_id, hid_t type_id, hid_t space_id)
     out[4] = dtype;
     out[5] = (elsize > 1 && H5Tget_order(type_id) == H5T_ORDER_BE) ? 1 : 0;
     out[6] = (unsigned int)ndims;
-    for (i = 0; i < ndims; i++)
-        out[H5Z_PCODEC_NFIXED + i] = (unsigned int)chunk_dims[i]; /* chunk dims are < 2^32 */
+    for (i = 0; i < ndims; i++) {
+        /* HDF5 2.x allows larger chunk dimensions, but cd_values are 32-bit */
+        if (chunk_dims[i] > UINT32_MAX) {
+            PUSH_ERR("H5Z_pcodec_set_local", H5E_BADVALUE,
+                     "pcodec filter needs chunk dimensions smaller than 2^32");
+            return -1;
+        }
+        out[H5Z_PCODEC_NFIXED + i] = (unsigned int)chunk_dims[i];
+    }
 
     if (H5Pmodify_filter(dcpl_id, H5Z_FILTER_PCODEC, flags, (size_t)(H5Z_PCODEC_NFIXED + ndims), out) < 0) {
         PUSH_ERR("H5Z_pcodec_set_local", H5E_CANTSET, "can't set pcodec filter parameters");
@@ -357,6 +392,31 @@ pcodec_axis_shape(size_t cd_nelmts, const unsigned int cd_values[], size_t *nelm
     return (*rows > 1 && *cols > 1) ? 1 : 0;
 }
 
+#ifndef FILTER_DECODE_ONLY
+/* Upper bound on the compressed size of n elements split into pages of at most
+ * max_page_n (0 = library default). Returns 0 if there is no valid bound.
+ *
+ * pco_standalone_guarantee_file_size assumes the default page size. Every page
+ * is written with its own header, so smaller pages need more room. The bound
+ * for a single element covers a file header, one page header and the footer,
+ * so it is more than any one extra page can add. */
+static size_t
+pcodec_max_compressed_size(size_t n, unsigned char dtype, unsigned int max_page_n)
+{
+    size_t cap = pco_standalone_guarantee_file_size(n, dtype);
+    size_t page_n, n_pages, per_page;
+
+    if (cap == 0 || max_page_n == 0 || max_page_n >= H5Z_PCODEC_DEFAULT_PAGE)
+        return cap;
+    page_n   = max_page_n;
+    n_pages  = n / page_n + (n % page_n != 0);
+    per_page = pco_standalone_guarantee_file_size(1, dtype);
+    if (per_page == 0 || n_pages > (SIZE_MAX - cap) / per_page)
+        return 0;
+    return cap + n_pages * per_page;
+}
+#endif
+
 static size_t
 H5Z_filter_pcodec(unsigned int flags, size_t cd_nelmts, const unsigned int cd_values[], size_t nbytes,
                   size_t *buf_size, void **buf)
@@ -403,7 +463,14 @@ H5Z_filter_pcodec(unsigned int flags, size_t cd_nelmts, const unsigned int cd_va
         }
         err = pco_standalone_simple_decompress_into(*buf, nbytes, dtype, outbuf, (size_t)cap, &n_written);
         if (err != PcoSuccess) {
-            PUSH_ERR2("H5Z_filter_pcodec", H5E_CALLBACK, "pcodec decompression failed (error %d)", (int)err);
+            PUSH_ERR2("H5Z_filter_pcodec", H5E_CALLBACK, "pcodec decompression failed (%s)",
+                      pcodec_error_name(err));
+            goto error;
+        }
+        /* Without this check, HDF5 versions that accept a short buffer would
+         * return its uninitialized tail as data */
+        if (n_written != chunk_nelmts) {
+            PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "pcodec chunk has the wrong number of elements");
             goto error;
         }
         if (swap)
@@ -411,10 +478,6 @@ H5Z_filter_pcodec(unsigned int flags, size_t cd_nelmts, const unsigned int cd_va
         if (reorder) {
             void *restored;
 
-            if (n_written != chunk_nelmts) {
-                PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "pcodec chunk has the wrong number of elements");
-                goto error;
-            }
             if (NULL == (restored = H5allocate_memory(cap * elsize, false))) {
                 PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "can't allocate pcodec reorder buffer");
                 goto error;
@@ -432,8 +495,8 @@ H5Z_filter_pcodec(unsigned int flags, size_t cd_nelmts, const unsigned int cd_va
         return 0;
 #else
         /* Compress */
-        size_t         n   = nbytes / elsize;
-        size_t         cap = pco_standalone_guarantee_file_size(n, dtype);
+        size_t         n = nbytes / elsize;
+        size_t         cap;
         PcoChunkConfig config;
         const void    *src = *buf;
         enum PcoError  err;
@@ -442,12 +505,14 @@ H5Z_filter_pcodec(unsigned int flags, size_t cd_nelmts, const unsigned int cd_va
             PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "chunk size is not a multiple of the element size");
             return 0;
         }
-        if (cap == 0) {
-            PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "pcodec can't bound the compressed size");
+        /* A filter before this one that changes the data size (fletcher32, for
+         * example) would give a chunk that can be written but never read */
+        if (n != chunk_nelmts) {
+            PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "chunk size does not match the pcodec chunk shape");
             return 0;
         }
-        if (reorder && n != chunk_nelmts) {
-            PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "chunk size does not match the pcodec chunk shape");
+        if (0 == (cap = pcodec_max_compressed_size(n, dtype, cd_values[1]))) {
+            PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "pcodec can't bound the compressed size");
             return 0;
         }
         if (swap || reorder) {
@@ -467,11 +532,13 @@ H5Z_filter_pcodec(unsigned int flags, size_t cd_nelmts, const unsigned int cd_va
             PUSH_ERR("H5Z_filter_pcodec", H5E_CALLBACK, "can't allocate pcodec compression buffer");
             goto error;
         }
+        memset(&config, 0, sizeof(config)); /* later pcodec versions may add fields */
         config.compression_level = cd_values[0];
         config.max_page_n        = cd_values[1];
         err = pco_standalone_simple_compress_into(src, n, dtype, &config, outbuf, cap, &out_size);
         if (err != PcoSuccess) {
-            PUSH_ERR2("H5Z_filter_pcodec", H5E_CALLBACK, "pcodec compression failed (error %d)", (int)err);
+            PUSH_ERR2("H5Z_filter_pcodec", H5E_CALLBACK, "pcodec compression failed (%s)",
+                      pcodec_error_name(err));
             goto error;
         }
         free(tmp);
