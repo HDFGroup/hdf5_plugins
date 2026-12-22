@@ -10,18 +10,8 @@
 # Pcodec (pco) filter plugin. Pcodec is written in Rust; this plugin links the
 # static library built from the `cpcodec` crate (pco_c/ in the pcodec repo).
 #
-cmake_minimum_required (VERSION 3.18)
+cmake_minimum_required (VERSION 3.24)
 project (H5PCODEC C)
-
-if (POLICY CMP0074)
-  cmake_policy (SET CMP0074 NEW)
-endif ()
-if (POLICY CMP0083)
-  cmake_policy (SET CMP0083 NEW)
-endif ()
-if (CMAKE_VERSION VERSION_GREATER_EQUAL "3.24.0")
-  cmake_policy (SET CMP0135 NEW)
-endif ()
 
 if (NOT H5PL_RESOURCES_DIR)
   include (${H5PCODEC_SOURCE_DIR}/config/cmake/HDFMacros.cmake)
@@ -65,47 +55,64 @@ set_property (CACHE H5PL_ALLOW_EXTERNAL_SUPPORT PROPERTY STRINGS NO GIT TGZ)
 
 #-----------------------------------------------------------------------------
 # Pcodec C library (cpcodec)
-#   1. A prebuilt libcpcodec plus cpcodec.h (set CPCODEC_ROOT), or
-#   2. with H5PL_ALLOW_EXTERNAL_SUPPORT=GIT/TGZ, build it from the pcodec
-#      sources with cargo through Corrosion (needs a Rust toolchain).
+#   1. A prebuilt cpcodec library plus cpcodec.h (set CPCODEC_ROOT). This is
+#      the main supported route, and it is used whenever CPCODEC_ROOT is set.
+#   2. With H5PL_ALLOW_EXTERNAL_SUPPORT=GIT, build it from the pcodec sources
+#      with cargo through Corrosion (needs a Rust toolchain and the network).
+#   TGZ is not supported, because the build would still download Corrosion and the
+#   Rust crates.
 #-----------------------------------------------------------------------------
+set (CPCODEC_ROOT "" CACHE PATH "Install prefix of a prebuilt cpcodec (include/cpcodec.h and lib/)")
 set (PCODEC_USE_EXTERNAL 0)
-if (H5PL_ALLOW_EXTERNAL_SUPPORT MATCHES "GIT" OR H5PL_ALLOW_EXTERNAL_SUPPORT MATCHES "TGZ")
-  set (PCODEC_USE_EXTERNAL 1)
+if (NOT CPCODEC_ROOT AND NOT DEFINED ENV{CPCODEC_ROOT})
   if (H5PL_ALLOW_EXTERNAL_SUPPORT MATCHES "GIT")
-    set (PCODEC_URL ${PCODEC_GIT_URL})
-    set (PCODEC_BRANCH ${PCODEC_GIT_BRANCH})
-  else ()
-    if (NOT H5PL_COMP_TGZPATH)
-      set (H5PL_COMP_TGZPATH ${H5PCODEC_SOURCE_DIR})
-    endif ()
-    set (PCODEC_URL ${H5PL_COMP_TGZPATH}/${PCODEC_TGZ_NAME})
+    set (PCODEC_USE_EXTERNAL 1)
+  elseif (H5PL_ALLOW_EXTERNAL_SUPPORT MATCHES "TGZ")
+    message (FATAL_ERROR "The ${H5PCODEC_PACKAGE_NAME} plugin can't be built with "
+        "H5PL_ALLOW_EXTERNAL_SUPPORT=TGZ, because building pcodec needs network access. "
+        "Set CPCODEC_ROOT to a prebuilt cpcodec, use H5PL_ALLOW_EXTERNAL_SUPPORT=GIT, "
+        "or set ENABLE_PCODEC=OFF.")
   endif ()
 endif ()
 
 if (NOT PCODEC_USE_EXTERNAL)
+  # The system libraries a Rust static library needs. These defaults come from
+  #   cargo rustc --release -p cpcodec --crate-type staticlib -- --print native-static-libs
+  # and can change with the Rust version, so they can be overridden.
+  if (WIN32)
+    set (CPCODEC_SYSTEM_LIBS_DEFAULT kernel32 ntdll userenv ws2_32 dbghelp bcrypt)
+  elseif (APPLE)
+    set (CPCODEC_SYSTEM_LIBS_DEFAULT iconv m)
+  else ()
+    set (CPCODEC_SYSTEM_LIBS_DEFAULT gcc_s util rt pthread m dl)
+  endif ()
+  set (CPCODEC_SYSTEM_LIBS "${CPCODEC_SYSTEM_LIBS_DEFAULT}" CACHE STRING
+      "System libraries needed to link a static cpcodec")
+
   find_path (CPCODEC_INCLUDE_DIR cpcodec.h HINTS ${CPCODEC_ROOT} $ENV{CPCODEC_ROOT} PATH_SUFFIXES include)
-  find_library (CPCODEC_LIBRARY NAMES cpcodec libcpcodec HINTS ${CPCODEC_ROOT} $ENV{CPCODEC_ROOT} PATH_SUFFIXES lib)
+  # The crate builds a static and a shared library; prefer the static one, so
+  # that the plugin has no extra run-time dependency
+  find_library (CPCODEC_LIBRARY
+      NAMES ${CMAKE_STATIC_LIBRARY_PREFIX}cpcodec${CMAKE_STATIC_LIBRARY_SUFFIX} cpcodec cpcodec.dll
+      HINTS ${CPCODEC_ROOT} $ENV{CPCODEC_ROOT}
+      PATH_SUFFIXES lib
+  )
   if (CPCODEC_INCLUDE_DIR AND CPCODEC_LIBRARY)
     set (PCODEC_FOUND 1)
     set (PCODEC_INCLUDE_DIRS ${CPCODEC_INCLUDE_DIR})
     set (PCODEC_LIBRARIES ${CPCODEC_LIBRARY})
-    if (CPCODEC_LIBRARY MATCHES "\\.a$|\\.lib$")
-      # A Rust staticlib needs the platform's runtime libraries
-      if (WIN32)
-        list (APPEND PCODEC_LIBRARIES ws2_32 userenv ntdll bcrypt)
-      elseif (APPLE)
-        list (APPEND PCODEC_LIBRARIES "-framework CoreFoundation" iconv)
-      else ()
-        list (APPEND PCODEC_LIBRARIES pthread dl m)
-      endif ()
+    if (CPCODEC_LIBRARY MATCHES "(\\.so|\\.dylib|\\.tbd|\\.dll\\.lib|\\.dll\\.a)$")
+      message (WARNING "Using the shared cpcodec library ${CPCODEC_LIBRARY}; "
+          "it has to be installed wherever the ${H5PCODEC_PACKAGE_NAME} plugin is used")
+    else ()
+      list (APPEND PCODEC_LIBRARIES ${CPCODEC_SYSTEM_LIBS})
     endif ()
   else ()
     message (FATAL_ERROR "cpcodec (pcodec C library) is required for the ${H5PCODEC_PACKAGE_NAME} plugin; "
         "set CPCODEC_ROOT, or H5PL_ALLOW_EXTERNAL_SUPPORT=GIT to build it with cargo")
   endif ()
 else ()
-  EXTERNAL_PCODEC_LIBRARY (${H5PL_ALLOW_EXTERNAL_SUPPORT})
+  EXTERNAL_PCODEC_LIBRARY ()
 endif ()
 message (STATUS "pcodec found: INC=${PCODEC_INCLUDE_DIRS} LIBS=${PCODEC_LIBRARIES}")
 set (H5PL_LINK_LIBS ${H5PL_LINK_LIBS} ${PCODEC_LIBRARIES})
