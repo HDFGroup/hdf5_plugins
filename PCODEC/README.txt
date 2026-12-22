@@ -14,8 +14,9 @@ Supported types: 8/16/32/64-bit signed and unsigned integers, and IEEE 754
 cd_values
 ---------
 User-set (all optional):
-  [0] compression level 0-12, default 8
-  [1] maximum elements per pcodec page, 0 = pcodec default (262144)
+  [0] compression level 0-12, default 8. Higher values are lowered to 12.
+  [1] maximum elements per pcodec page, 0 = pcodec default (262144), at most
+      16777216 (2^24)
   [2] axis to compress along, default 0:
         0     compress the chunk as stored, as one flat sequence in C order
         k > 0 reorder each chunk so that dimension k-1 is contiguous, then
@@ -27,6 +28,9 @@ Set by the filter's set_local callback:
   [6] chunk rank
   [7...] chunk dimensions, slowest-varying first
 The element size is not stored, because the pcodec dtype code implies it.
+
+Each chunk dimension must be smaller than 2^32. A filter that changes the
+size of the data, such as fletcher32, must come after pcodec, not before it.
 
 Choosing the axis
 -----------------
@@ -43,22 +47,61 @@ standalone file of the reordered chunk (dimension k-1 moved last).
 
 Building
 --------
-From the top-level hdf5_plugins project with -DENABLE_PCODEC=ON, or from
-this folder on its own (cmake -DHDF5_ROOT=<hdf5 prefix> .../PCODEC), with either
-  -DCPCODEC_ROOT=<prefix with include/cpcodec.h and lib/libcpcodec.a>, or
-  -DH5PL_ALLOW_EXTERNAL_SUPPORT=GIT (or TGZ), which fetches pcodec and builds
-  cpcodec with cargo through Corrosion (needs a Rust toolchain, CMake 3.22+).
+The filter is built from the top-level hdf5_plugins project with
+-DENABLE_PCODEC=ON, or from this folder on its own
+(cmake -DHDF5_ROOT=<hdf5 prefix> .../PCODEC). Both need CMake 3.24 or later.
+There are two ways to provide cpcodec, pcodec's C library:
 
-To build cpcodec yourself:
-  git clone --branch v1.1.0 https://github.com/pcodec/pcodec.git
-  cd pcodec && cargo build --release -p cpcodec
-  # library: target/release/libcpcodec.a, header: pco_c/include/
+1. Prebuilt (recommended): -DCPCODEC_ROOT=<prefix>. The prefix must contain
+   include/cpcodec.h, include/cpcodec_generated.h and the library in lib/.
+   This route is used whenever CPCODEC_ROOT is set. To create a prefix:
 
+     git clone --branch v1.1.0 https://github.com/pcodec/pcodec.git
+     cd pcodec
+     cargo build --release --locked -p cpcodec
+     mkdir -p <prefix>/include <prefix>/lib
+     cp pco_c/include/*.h <prefix>/include/
+     cp target/release/libcpcodec.a <prefix>/lib/
+
+   With MSVC, the library is target/release/cpcodec.lib.
+
+   A static cpcodec needs some system libraries. If linking fails with
+   undefined symbols, set CPCODEC_SYSTEM_LIBS to the list this prints:
+
+     cargo rustc --release --locked -p cpcodec --crate-type staticlib -- \
+       --print native-static-libs
+
+2. From source: -DH5PL_ALLOW_EXTERNAL_SUPPORT=GIT. CMake fetches pcodec and
+   Corrosion at pinned commits and builds cpcodec with cargo. This needs a Rust
+   toolchain and network access.
+
+H5PL_ALLOW_EXTERNAL_SUPPORT=TGZ is not supported without CPCODEC_ROOT, because
+cargo would still download the Rust crates.
+
+Platforms
+---------
+The filter is tested on 64-bit Linux, macOS (one architecture at a time) and
+Windows with MSVC. These are untested and not supported for now:
+  - MinGW
+  - 32-bit builds
+  - macOS universal binaries
+  - MSVC builds with the static runtime (/MT)
+
+Testing
+-------
 Set H5PL_BUILD_EXAMPLES=ON and H5PL_BUILD_TESTING=ON to build the example
 (example/h5ex_d_pcodec.c) and run its tests with ctest: a round trip of a
 little-endian int32 dataset, a big-endian float64 dataset and a
 (time, channel) int16 dataset compressed along time, an h5dump comparison,
-and a check that a corrupted chunk is reported as an error.
+a check that the committed file can still be read, and a check that a corrupted
+chunk is reported as an error. test_pcodec_filter covers every datatype, byte
+order and axis, small pages, and invalid input.
+
+Licenses
+--------
+Additional_Legal/LICENSE is the license of pcodec. THIRD_PARTY_LICENSES.txt in
+the same folder covers the Rust crates that are linked into the plugin. Its
+first lines say how to regenerate it.
 
 Autotools is not supported. The top-level autotools build covers only a few
 filters, and building cpcodec needs cargo, which CMake drives via Corrosion.

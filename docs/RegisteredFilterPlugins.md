@@ -1096,3 +1096,57 @@ License: BSD 3-Clause, https://github.com/hpdps-group/MANS/blob/main/LICENSE.
 Haoxu Li<br/>
 Email: lihaoxu21 at mails dot ucas dot ac dot cn<br/>
 GitHub: [@LiHaoxu](https://github.com/LiHaoxu)
+
+---
+
+### Pcodec <a name="pcodec"></a>
+
+> [!WARNING]
+> This plugin does not have a registered identifier yet. It uses `400`, from the range for temporary testing. The identifier and the format of the compressed chunks can still change, so please do not use the plugin for data that you need to keep.
+
+#### Filter Description
+
+Pcodec is a lossless codec for numerical sequences. This plugin compresses each chunk with pcodec. It supports 8, 16, 32 and 64-bit integers, signed and unsigned, and IEEE 754 16, 32 and 64-bit floating-point numbers, in little or big endian byte order. It can also reorder each chunk before compression so that the values along one chosen dimension are contiguous, for example each channel of a (time, channel) recording. The original order is restored on read.
+
+https://github.com/pcodec/pcodec
+
+#### Plugin ID `400` (Provisional) Information
+
+The user can set up to three values (`cd_nelmts` is `0` to `3`). The plugin's `set_local` callback then stores `7` values plus one for each chunk dimension.
+
+User-set parameters (all optional):
+
+| `cd_values[]` | Description |
+|---|---|
+| `[0]` | Compression level, `0` to `12`. Default is `8`. |
+| `[1]` | Maximum number of elements in a pcodec page, up to `16777216`. Default is `0`, which means `262144`. |
+| `[2]` | Axis to compress along. `0` (default) compresses the chunk as stored, in C order. `k` > `0` makes chunk dimension `k-1` contiguous before compression. |
+
+Parameters added by `set_local`:
+
+| `cd_values[]` | Description |
+|---|---|
+| `[3]` | Revision of the filter format, currently `1`. |
+| `[4]` | Pcodec datatype code (`PCO_TYPE_*` in `cpcodec.h`). |
+| `[5]` | Byte order of the dataset: `0` = little endian, `1` = big endian. |
+| `[6]` | Chunk rank (number of chunk dimensions). |
+| `[7]` and following | Chunk dimension sizes, slowest-varying first, as many as the chunk rank. |
+
+Repository: https://github.com/HDFGroup/hdf5_plugins/tree/master/PCODEC
+
+License: Apache License 2.0, https://github.com/pcodec/pcodec/blob/main/LICENSE.
+
+##### `h5repack` Example
+
+* Default settings:
+
+        h5repack -f UD=400,0,0 in.h5 out.h5
+
+* Level 8, default page size, compressed along the first dimension:
+
+        h5repack -f UD=400,0,3,8,0,1 in.h5 out.h5
+
+##### Contact
+
+Ben Dichter<br/>
+GitHub: [@bendichter](https://github.com/bendichter)
