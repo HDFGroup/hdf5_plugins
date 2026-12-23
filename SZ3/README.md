@@ -57,8 +57,7 @@ H5Z-SZ3 requires:
 
 No external compression library is needed: SZ3 is header-only, and the wrapper builds
 SZ3's bundled Zstd (`SZ3_USE_BUNDLED_ZSTD`) into the plugin. The filter therefore builds
-with any `H5PL_ALLOW_EXTERNAL_SUPPORT` setting, including `NO`. It is not built on MinGW
-or with `DISABLE_H5PL_ENCODER`, as H5Z-SZ3 has no decode-only build.
+with any `H5PL_ALLOW_EXTERNAL_SUPPORT` setting, including `NO`. It is not built on MinGW.
 
 ### Building as Part of hdf5_plugins
 

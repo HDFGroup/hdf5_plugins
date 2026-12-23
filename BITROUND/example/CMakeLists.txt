@@ -217,15 +217,10 @@ if (H5PL_BUILD_TESTING)
   endforeach ()
   add_custom_target (bitround_files ALL COMMENT "Copying files needed by bitround tests" DEPENDS ${bitround_files_list})
 
-  # The filter is encode-only. Under a decode-only build these write-side tests
-  # are not registered (the plugin still loads for reading, since decode is a
-  # no-op).
-  if (NOT DISABLE_H5BITROUND_ENCODER)
-    ADD_BR_EXIT_TEST (H5BITROUND-roundtrip h5ex_d_bitround)
-    ADD_BR_EXIT_TEST (H5BITROUND-specials  h5filter_specials_bitround)
-    ADD_BR_EXIT_TEST (H5BITROUND-badparam  h5filter_badparam_bitround)
+  ADD_BR_EXIT_TEST (H5BITROUND-roundtrip h5ex_d_bitround)
+  ADD_BR_EXIT_TEST (H5BITROUND-specials  h5filter_specials_bitround)
+  ADD_BR_EXIT_TEST (H5BITROUND-badparam  h5filter_badparam_bitround)
 
-    # Golden-file h5repack round-trip (NSB=7, chunk 4x8).
-    ADD_H5_UD_TEST (ud_convert 0 h5repack_floats.h5 --enable-error-stack -v -f UD=32032,0,5,7,0,0,0,0 -l CHUNK=4x8)
-  endif ()
+  # Golden-file h5repack round-trip (NSB=7, chunk 4x8).
+  ADD_H5_UD_TEST (ud_convert 0 h5repack_floats.h5 --enable-error-stack -v -f UD=32032,0,5,7,0,0,0,0 -l CHUNK=4x8)
 endif ()

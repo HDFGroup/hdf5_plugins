@@ -57,8 +57,7 @@ matches netcdf-c. If you need Inf preserved, mask or replace it before writing.
 ## Encode-only / decode
 
 BitRound is an encode-side (write) filter. Decode (read) is a no-op: the stored
-values are already legal IEEE-754 numbers. A decode-only build
-(`-DDISABLE_H5BITROUND_ENCODER=ON`) still loads and reads BitRound data.
+values are already legal IEEE-754 numbers.
 
 ## Byte order
 

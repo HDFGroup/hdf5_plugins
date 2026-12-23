@@ -45,11 +45,6 @@ endif()
 
 BASIC_SETTINGS(H5${H5SZ3_PACKAGE_NAME})
 
-# The H5Z-SZ3 filter has no decode-only build
-if (DISABLE_H5SZ3_ENCODER)
-  message(FATAL_ERROR "The ${H5SZ3_PACKAGE_NAME} filter cannot be built without its encoder; set ENABLE_SZ3=OFF instead")
-endif ()
-
 #-----------------------------------------------------------------------------
 # Version information (read from SZ3)
 #-----------------------------------------------------------------------------

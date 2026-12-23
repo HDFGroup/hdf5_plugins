@@ -53,50 +53,21 @@ if (H5PL_BUILD_TESTING)
     else ()
       set (TESTLIBDIR "${HDF5_LIBRARY_PATH}")
     endif ()
-    if (DISABLE_H5BSHUF_ENCODER)
-      add_test (
-          NAME ${testname}-ERR
-          COMMAND "${CMAKE_COMMAND}"
-              -D "TEST_PROGRAM=$<TARGET_FILE:${testname}>"
-              -D "TEST_ARGS:STRING=${ARGN}"
-              -D "TEST_FOLDER=${PROJECT_BINARY_DIR}"
-              -D "TEST_EXPECT=1"
-              -D "TEST_MASK_ERROR=true"
-              -D "TEST_OUTPUT=${testname}.out"
-              -D "TEST_REFERENCE=${testname}.tst"
-              -D "TEST_SKIP_COMPARE=1"
-              -D "TEST_ERRREF=1"
-              -D "GREP_ERRREF=Filter present but encoding disabled"
-              -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"
-              -D "TEST_ENV_VAR=HDF5_PLUGIN_PATH"
-              -D "TEST_ENV_VALUE=${CMAKE_BINARY_DIR}/plugins"
-              -P "${H5BSHUF_RESOURCES_DIR}/runTest.cmake"
-      )
-      set_tests_properties (${testname}-ERR PROPERTIES DEPENDS ${testname}-clearall)
-      add_test (
-          NAME ${testname}
-          COMMAND "${CMAKE_COMMAND}"
-              -E copy_if_different
-              "${PROJECT_SOURCE_DIR}/testfiles/${testname}.h5" "${PROJECT_BINARY_DIR}/${testname}.h5"
-      )
-      set_tests_properties (${testname} PROPERTIES DEPENDS ${testname}-ERR)
-    else ()
-      add_test (
-          NAME ${testname}
-          COMMAND "${CMAKE_COMMAND}"
-              -D "TEST_PROGRAM=$<TARGET_FILE:${testname}>"
-              -D "TEST_ARGS:STRING=${ARGN}"
-              -D "TEST_FOLDER=${PROJECT_BINARY_DIR}"
-              -D "TEST_EXPECT=0"
-              -D "TEST_OUTPUT=${testname}.out"
-              -D "TEST_REFERENCE=${testname}.tst"
-              -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"
-              -D "TEST_ENV_VAR=HDF5_PLUGIN_PATH"
-              -D "TEST_ENV_VALUE=${CMAKE_BINARY_DIR}/plugins"
-              -P "${H5BSHUF_RESOURCES_DIR}/runTest.cmake"
-      )
-      set_tests_properties (${testname} PROPERTIES DEPENDS ${testname}-clearall)
-    endif ()
+    add_test (
+        NAME ${testname}
+        COMMAND "${CMAKE_COMMAND}"
+            -D "TEST_PROGRAM=$<TARGET_FILE:${testname}>"
+            -D "TEST_ARGS:STRING=${ARGN}"
+            -D "TEST_FOLDER=${PROJECT_BINARY_DIR}"
+            -D "TEST_EXPECT=0"
+            -D "TEST_OUTPUT=${testname}.out"
+            -D "TEST_REFERENCE=${testname}.tst"
+            -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"
+            -D "TEST_ENV_VAR=HDF5_PLUGIN_PATH"
+            -D "TEST_ENV_VALUE=${CMAKE_BINARY_DIR}/plugins"
+            -P "${H5BSHUF_RESOURCES_DIR}/runTest.cmake"
+    )
+    set_tests_properties (${testname} PROPERTIES DEPENDS ${testname}-clearall)
     set (last_test "${testname}")
     if (HDF5_BUILD_TOOLS OR HDF5_PROVIDES_TOOLS)
       add_test (
@@ -201,9 +172,7 @@ if (H5PL_BUILD_TESTING)
 
   ADD_H5_TEST (h5ex_d_bshuf)
 
-  if (NOT DISABLE_H5BSHUF_ENCODER)
-    #UD BSHUF
-    ADD_H5_UD_TEST (ud_convert 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32008,0,3,0,0,0 -l CHUNK=4x8)
-  endif ()
+  #UD BSHUF
+  ADD_H5_UD_TEST (ud_convert 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32008,0,3,0,0,0 -l CHUNK=4x8)
 
 endif ()

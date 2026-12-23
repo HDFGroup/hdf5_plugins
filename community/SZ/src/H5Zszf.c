@@ -62,11 +62,7 @@ static int h5z_sz_was_registered = 0;
 const H5Z_class2_t H5Z_SZ[1] = {{
     H5Z_CLASS_T_VERS, /* H5Z_class_t version */
     (H5Z_filter_t)(H5Z_FILTER_SZ), /* Filter id number */
-#ifdef FILTER_DECODE_ONLY
-    0,                /* encoder_present flag (false is not available) */
-#else
     1,                 /* encoder_present flag (set to true) */
-#endif
     1,                 /* decoder_present flag (set to true) */
     "SZ compressor/decompressor for floating-point data.", /* Filter name for debugging */
     NULL,              /* The "can apply" callback */
