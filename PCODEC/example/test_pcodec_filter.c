@@ -257,13 +257,12 @@ test_nonstandard_types(hid_t file_id)
     types[4].name = "float64_norm_none";
     SETUP((types[4].type_id = H5Tcopy(H5T_IEEE_F64LE)) >= 0);
     SETUP(H5Tset_norm(types[4].type_id, H5T_NORM_NONE) >= 0);
-    types[5].name = "float16_ebias";
+    types[5].name    = "float16_ebias";
     types[5].type_id = make_float16(H5T_ORDER_LE);
     SETUP(H5Tset_ebias(types[5].type_id, 16) >= 0);
 
     for (i = 0; i < 6; i++) {
-        hid_t dset_id =
-            create_dataset(file_id, types[i].name, types[i].type_id, 1, dims, dims, 0, 1, cd);
+        hid_t dset_id = create_dataset(file_id, types[i].name, types[i].type_id, 1, dims, dims, 0, 1, cd);
         CHECK(dset_id < 0, "%s: a nonstandard datatype was accepted", types[i].name);
         CHECK(error_mentions("pcodec filter supports only"), "%s: wrong error message", types[i].name);
         if (dset_id >= 0)
