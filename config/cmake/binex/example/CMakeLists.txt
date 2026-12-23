@@ -82,7 +82,21 @@ if (H5PL_BUILD_TESTING)
     set (_plugin_path "${_plugin_path}:${PROJECT_SOURCE_DIR}/../../../plugin")
   endif ()
 
+  # Optional second argument, for output that depends on the filter or library version:
+  #   TEST_MASK_MOD    mask the storage size in the h5dump output
+  #   FILTERALL        also mask the filter parameters in the h5dump output
+  #   MASK_FILTER_INFO mask the size, filter name and parameters in all output
   macro (ADD_H5_TEST testname)
+    set (_out_filter "")
+    set (_out_replace "")
+    set (_ddl_filter "PARAMS {[ -0-9]*}")
+    set (_ddl_replace "PARAMS { XXXX }")
+    if ("${ARGN}" STREQUAL "MASK_FILTER_INFO")
+      set (_out_filter "( parameters is| filter check) [^\r\n]*")
+      set (_out_replace "\\1 XXXX")
+      set (_ddl_filter "( COMMENT| PARAMS| SIZE) [^\r\n]*")
+      set (_ddl_replace "\\1 XXXX")
+    endif ()
     add_test (
         NAME ${testname}-clearall
         COMMAND    ${CMAKE_COMMAND}
@@ -139,6 +153,8 @@ if (H5PL_BUILD_TESTING)
               -D "TEST_EXPECT=0"
               -D "TEST_OUTPUT=${testname}.out"
               -D "TEST_REFERENCE=${testname}.tst"
+              -D "TEST_FILTER:STRING=${_out_filter}"
+              -D "TEST_FILTER_REPLACE:STRING=${_out_replace}"
               -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"
               -D "TEST_ENV_VAR=HDF5_PLUGIN_PATH"
               -D "TEST_ENV_VALUE=${_plugin_path}"
@@ -153,7 +169,7 @@ if (H5PL_BUILD_TESTING)
       if ("${ARGN}" STREQUAL "TEST_MASK_MOD")
         set (_mask_mod ON)
       endif ()
-      if (NOT "${ARGN}" STREQUAL "FILTERALL")
+      if (NOT "${ARGN}" MATCHES "^(FILTERALL|MASK_FILTER_INFO)$")
         add_test (
             NAME H5DUMP-${testname}
             COMMAND "${CMAKE_COMMAND}"
@@ -179,9 +195,10 @@ if (H5PL_BUILD_TESTING)
                 -D "TEST_ARGS:STRING=--enable-error-stack;-p;${testname}.h5"
                 -D "TEST_FOLDER=${PROJECT_BINARY_DIR}"
                 -D "TEST_OUTPUT=${testname}.ddl.out"
-                -D "TEST_FILTER:STRING=PARAMS {[ -0-9]*}"
-                -D "TEST_FILTER_REPLACE:STRING=PARAMS { XXXX }"
+                -D "TEST_FILTER:STRING=${_ddl_filter}"
+                -D "TEST_FILTER_REPLACE:STRING=${_ddl_replace}"
                 -D "TEST_EXPECT=0"
+                -D "TEST_MASK_MOD=ON"
                 -D "TEST_REFERENCE=${testname}.ddl"
                 -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"
                 -D "TEST_ENV_VAR=HDF5_PLUGIN_PATH"
@@ -311,7 +328,7 @@ if (H5PL_BUILD_TESTING)
       ud_mafisc_convert.h5repack_layout.h5.tst
   )
 
-  foreach (h5_file ${dyn_examples})
+  foreach (h5_file ${dyn_examples} ${extra_examples})
     HDFTEST_COPY_FILE("${PROJECT_SOURCE_DIR}/testfiles/${h5_file}.tst" "${PROJECT_BINARY_DIR}/${h5_file}.tst" "example_files")
     HDFTEST_COPY_FILE("${PROJECT_SOURCE_DIR}/testfiles/${h5_file}.ddl" "${PROJECT_BINARY_DIR}/${h5_file}.ddl" "example_files")
   endforeach ()
@@ -332,9 +349,11 @@ if (H5PL_BUILD_TESTING)
     ADD_H5_TEST (h5ex_d_sz TEST_MASK_MOD)
   endif ()
   ## special filter
-  ADD_H5_TEST (h5ex_d_zfp FILTERALL)
+  if (ZFP_AVAILABLE)
+    ADD_H5_TEST (h5ex_d_zfp FILTERALL)
+  endif ()
   if (SZ3_AVAILABLE)
-    ADD_H5_TEST (h5ex_d_sz3 FILTERALL)
+    ADD_H5_TEST (h5ex_d_sz3 MASK_FILTER_INFO)
   endif ()
 
   if (NOT DISABLE_H5PL_ENCODER)

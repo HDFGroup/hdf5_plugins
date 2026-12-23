@@ -154,7 +154,6 @@ jobs:
       mac_asset_suffix: ${{ needs.get-asset-suffixes.outputs.mac-asset-suffix }}
       ubuntu_asset_suffix: ${{ needs.get-asset-suffixes.outputs.ubuntu-asset-suffix }}
       use_environ: snapshots
-    if: ${{ github.event_name != 'pull_request' }}
 
   call-workflow-release:
     needs: [get-asset-suffixes, get-old-names, call-workflow-tarball, call-workflow-ctest]
