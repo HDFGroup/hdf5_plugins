@@ -9,7 +9,7 @@ GROUP "/" {
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 400
+            FILTER_ID 32036
             COMMENT HDF5 pcodec filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
             PARAMS { 8 0 0 1 3 0 2 40 20 }
          }
@@ -31,7 +31,7 @@ GROUP "/" {
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 400
+            FILTER_ID 32036
             COMMENT HDF5 pcodec filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
             PARAMS { 8 0 0 1 3 0 2 40 20 }
          }
@@ -53,7 +53,7 @@ GROUP "/" {
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 400
+            FILTER_ID 32036
             COMMENT HDF5 pcodec filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
             PARAMS { 8 0 0 1 3 0 2 40 20 }
          }
@@ -75,7 +75,7 @@ GROUP "/" {
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 400
+            FILTER_ID 32036
             COMMENT HDF5 pcodec filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
             PARAMS { 8 0 0 1 3 0 2 40 20 }
          }
@@ -97,7 +97,7 @@ GROUP "/" {
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 400
+            FILTER_ID 32036
             COMMENT HDF5 pcodec filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
             PARAMS { 8 0 0 1 3 0 2 20 10 }
          }
@@ -119,7 +119,7 @@ GROUP "/" {
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 400
+            FILTER_ID 32036
             COMMENT HDF5 pcodec filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
             PARAMS { 8 0 0 1 3 0 2 40 20 }
          }
@@ -141,7 +141,7 @@ GROUP "/" {
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 400
+            FILTER_ID 32036
             COMMENT HDF5 pcodec filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
             PARAMS { 8 0 0 1 3 0 2 40 20 }
          }

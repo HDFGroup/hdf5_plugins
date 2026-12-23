@@ -9,7 +9,7 @@ GROUP "/" {
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 400
+            FILTER_ID 32036
             COMMENT HDF5 pcodec filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
             PARAMS { 8 0 0 1 3 0 2 1 200 }
          }
@@ -89,7 +89,7 @@ GROUP "/" {
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 400
+            FILTER_ID 32036
             COMMENT HDF5 pcodec filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
             PARAMS { 8 0 0 1 6 1 2 1 200 }
          }
@@ -161,7 +161,7 @@ GROUP "/" {
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 400
+            FILTER_ID 32036
             COMMENT HDF5 pcodec filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
             PARAMS { 8 0 1 1 8 0 2 50 4 }
          }

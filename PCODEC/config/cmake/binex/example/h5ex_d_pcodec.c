@@ -37,8 +37,8 @@
 #define CHUNK0   1
 #define CHUNK1   DIM1
 
-/* PROTOTYPE: temporary identifier from the testing range, see H5Zpcodec.c */
-#define H5Z_FILTER_PCODEC 400
+/* Identifier registered with The HDF Group */
+#define H5Z_FILTER_PCODEC 32036
 
 static int
 write_dataset(hid_t file_id, const char *name, hid_t file_type, hid_t mem_type, const hsize_t dims[2],

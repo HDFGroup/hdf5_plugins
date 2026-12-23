@@ -66,6 +66,7 @@ Upon receiving a request with the above information, HDF Group will register the
 |`32033`   |<a href="#htj2k">HTJ2K</a>    | High-Throughput JPEG 2000 (HTJ2K) compression |
 |`32034`   |<a href="#phidelity-sci">Phidelity Sci</a>    | Error-bounded lossy and lossless compression of floating-point data |
 |`32035`   |<a href="#mans">MANS</a>    | Lossless compression of unsigned 16-bit and 32-bit integer data |
+|`32036`   |<a href="#pcodec">Pcodec</a>    | Lossless compression of integer and floating-point sequences |
 
 > [!NOTE]
 > Please contact the maintainer of a filter plugin for help with the plugin or its filter in the HDF5 library.
@@ -1101,16 +1102,13 @@ GitHub: [@LiHaoxu](https://github.com/LiHaoxu)
 
 ### Pcodec <a name="pcodec"></a>
 
-> [!WARNING]
-> This plugin does not have a registered identifier yet. It uses `400`, from the range for temporary testing. The identifier and the format of the compressed chunks can still change, so please do not use the plugin for data that you need to keep.
-
 #### Filter Description
 
 Pcodec is a lossless codec for numerical sequences. This plugin compresses each chunk with pcodec. It supports 8, 16, 32 and 64-bit integers, signed and unsigned, and IEEE 754 16, 32 and 64-bit floating-point numbers, in little or big endian byte order. Integers with padding bits (a precision smaller than the element size) and floating-point types that are not standard IEEE 754 are not supported. The plugin can also reorder each chunk before compression so that the values along one chosen dimension are contiguous, for example each channel of a (time, channel) recording. The original order is restored on read.
 
 https://github.com/pcodec/pcodec
 
-#### Plugin ID `400` (Provisional) Information
+#### Plugin ID `32036` Information
 
 The user can set up to three values (`cd_nelmts` is `0` to `3`). The plugin's `set_local` callback then stores `7` values plus one for each chunk dimension.
 
@@ -1158,11 +1156,11 @@ License: Apache License 2.0, https://github.com/pcodec/pcodec/blob/main/LICENSE.
 
 * Default settings:
 
-        h5repack -f UD=400,0,0 in.h5 out.h5
+        h5repack -f UD=32036,0,0 in.h5 out.h5
 
 * Level 8, default page size, compressed along the first dimension:
 
-        h5repack -f UD=400,0,3,8,0,1 in.h5 out.h5
+        h5repack -f UD=32036,0,3,8,0,1 in.h5 out.h5
 
 ##### Contact
 

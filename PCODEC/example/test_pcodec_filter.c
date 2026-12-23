@@ -25,8 +25,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* PROTOTYPE: temporary identifier from the testing range, see H5Zpcodec.c */
-#define H5Z_FILTER_PCODEC 400
+/* Identifier registered with The HDF Group */
+#define H5Z_FILTER_PCODEC 32036
 
 #define NELMTS_MAX 4096
 

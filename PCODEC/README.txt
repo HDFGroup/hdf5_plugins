@@ -1,12 +1,11 @@
-Pcodec HDF5 filter plugin (PROTOTYPE)
-=====================================
+Pcodec HDF5 filter plugin
+=========================
 
 Pcodec (https://github.com/pcodec/pcodec, Apache-2.0) is a lossless codec for
 numerical sequences. This plugin compresses each chunk into a pcodec
 "standalone" file through pcodec's C bindings (the cpcodec crate in pco_c/).
 
-Filter identifier: not yet registered. The prototype uses 400, from the
-256-511 range reserved for testing.
+Filter identifier: 32036, registered with The HDF Group.
 
 Supported types: 8/16/32/64-bit signed and unsigned integers, and IEEE 754
 16/32/64-bit floats, in little or big endian byte order. Integers with padding

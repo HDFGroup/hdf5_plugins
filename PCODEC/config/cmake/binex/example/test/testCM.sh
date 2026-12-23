@@ -248,7 +248,7 @@ EXETEST h5ex_d_pcodec h5ex_d_pcodec.tst
 
 DUMPTEST h5ex_d_pcodec.ddl h5ex_d_pcodec.h5
 
-REPACKTEST h5repack_layout.h5 out-ud_convert.h5repack_layout.h5 -v -f UD=400,0,1,8
+REPACKTEST h5repack_layout.h5 out-ud_convert.h5repack_layout.h5 -v -f UD=32036,0,1,8
 
 DUMPTEST h5repack_layout.h5-ud_convert.ddl -pH out-ud_convert.h5repack_layout.h5
 

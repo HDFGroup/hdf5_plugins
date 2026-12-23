@@ -40,11 +40,9 @@
 
 #include "cpcodec.h"
 
-/* PROTOTYPE: this filter has no registered identifier yet. 400 is in the
- * 256-511 range that The HDF Group reserves for temporary testing. Replace
- * it with the identifier The HDF Group assigns before release. */
+/* Identifier registered with The HDF Group */
 #ifndef H5Z_FILTER_PCODEC
-#define H5Z_FILTER_PCODEC 400
+#define H5Z_FILTER_PCODEC 32036
 #endif
 
 #define H5Z_PCODEC_FORMAT_REV    1
