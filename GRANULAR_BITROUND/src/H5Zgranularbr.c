@@ -114,9 +114,9 @@ htri_t        ccr_can_apply_granularbr(hid_t dcpl, hid_t type, hid_t space);
  * contain a pointers to the granular bitround filter function.
  */
 const H5Z_class2_t H5Z_GRANULARBR[1] = {{
-    H5Z_CLASS_T_VERS,                    /**< H5Z_class_t version */
-    (H5Z_filter_t)H5Z_FILTER_GRANULARBR, /**< Filter ID number */
-    1, /**< Encoder availability flag */
+    H5Z_CLASS_T_VERS,                                 /**< H5Z_class_t version */
+    (H5Z_filter_t)H5Z_FILTER_GRANULARBR,              /**< Filter ID number */
+    1,                                                /**< Encoder availability flag */
     1,                                                /**< Encoder availability flag */
     CCR_FLT_NAME,                                     /**< Filter name for debugging */
     (H5Z_can_apply_func_t)(ccr_can_apply_granularbr), /**< Callback to determine if current variable meets

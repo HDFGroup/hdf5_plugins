@@ -64,9 +64,9 @@ static htri_t can_apply_bitround(hid_t dcpl, hid_t type, hid_t space);
  * The filter class maps the filter ID to the BitRound callbacks.
  */
 const H5Z_class2_t H5Z_BITROUND[1] = {{
-    H5Z_CLASS_T_VERS,                  /**< H5Z_class_t version */
-    (H5Z_filter_t)H5Z_FILTER_BITROUND, /**< Filter ID number */
-    1, /**< Encoder availability flag */
+    H5Z_CLASS_T_VERS,                           /**< H5Z_class_t version */
+    (H5Z_filter_t)H5Z_FILTER_BITROUND,          /**< Filter ID number */
+    1,                                          /**< Encoder availability flag */
     1,                                          /**< Decoder availability flag */
     BR_FLT_NAME,                                /**< Filter name for debugging */
     (H5Z_can_apply_func_t)(can_apply_bitround), /**< Callback: can the filter be applied? */

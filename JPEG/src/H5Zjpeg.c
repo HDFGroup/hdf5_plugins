@@ -40,8 +40,8 @@ static htri_t H5Z_jpeg_can_apply(hid_t dcpl_id, hid_t type_id, hid_t space_id);
 const H5Z_class2_t H5Z_JPEG[1] = {{
     H5Z_CLASS_T_VERS,              /**< H5Z_class_t version */
     (H5Z_filter_t)H5Z_FILTER_JPEG, /**< Filter id number    */
-    1, /**< encoder_present flag (set to true) */
-    1, /**< decoder_present flag (set to true) */
+    1,                             /**< encoder_present flag (set to true) */
+    1,                             /**< decoder_present flag (set to true) */
     "HDF5 jpeg filter; see "
     "https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md",
 /**< Filter name for debugging    */
