@@ -14,24 +14,8 @@
 # This integrates the upstream H5Z-ZFP filter (via git subtree) with
 # the HDF Group's hdf5_plugins build system and testing infrastructure.
 
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.24)
 project(H5ZFP C)
-
-if (POLICY CMP0074)
-  # find_package() uses <PackageName>_ROOT variables.
-  cmake_policy(SET CMP0074 NEW)
-endif ()
-
-if (POLICY CMP0083)
-  # To control generation of Position Independent Executable (PIE) or not,
-  # some flags are required at link time.
-  cmake_policy(SET CMP0083 NEW)
-endif ()
-
-# Avoid warning about DOWNLOAD_EXTRACT_TIMESTAMP in CMake 3.24:
-if (CMAKE_VERSION VERSION_GREATER_EQUAL "3.24.0")
-    cmake_policy(SET CMP0135 NEW)
-endif()
 
 #-----------------------------------------------------------------------------
 # Verify H5Z-ZFP subtree exists
@@ -195,6 +179,13 @@ if (NOT DEFINED HDF5_LIBRARIES)
   set(HDF5_LIBRARIES ${H5PL_HDF5_LINK_LIBS})
 endif ()
 
+# H5Z-ZFP/src/CMakeLists.txt (vendored via subtree) defaults the shared
+# plugin's install destination to "plugin" instead of this project's
+# lib/plugin convention (H5ZFP_INSTALL_LIB_DIR, set above by
+# BASIC_SETTINGS). It honors H5Z_ZFP_PLUGIN_INSTALL_DIR if set before
+# add_subdirectory() (proposed upstream to LLNL/H5Z-ZFP), so point it at
+# our convention instead of relocating the installed file after the fact.
+set(H5Z_ZFP_PLUGIN_INSTALL_DIR ${H5ZFP_INSTALL_LIB_DIR})
 add_subdirectory(H5Z-ZFP/src)
 
 # Copy the plugin to the global plugins directory for testing

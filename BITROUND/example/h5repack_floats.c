@@ -2,22 +2,22 @@
  * Copyright by The HDF Group.                                               *
  * All rights reserved.                                                      *
  *                                                                           *
- * This file is part of the HDF5 Granular BitRound filter plugin source.     *
- * The full copyright notice, including terms governing use, modification,   *
- * and redistribution, is contained in the file COPYING, which can be found  *
- * at the root of the source code distribution tree. If you do not have      *
- * access to this file, you may request a copy from help@hdfgroup.org.       *
+ * This file is part of the HDF5 BitRound filter plugin source. The full     *
+ * copyright notice, including terms governing use, modification, and        *
+ * redistribution, is contained in the file COPYING, which can be found at   *
+ * the root of the source code distribution tree. If you do not have access  *
+ * to this file, you may request a copy from help@hdfgroup.org.              *
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
 /*
  * Generates an HDF5 file with a chunked dataset of IEEE 32-bit floats and no
- * filters applied. Used as input for the h5repack Granular BitRound test so
- * the filter's set_local() callback retains the filter in the pipeline (the
- * callback removes itself on non-float data). See issue #240.
+ * filters applied. Used as input for the h5repack BitRound test so the
+ * filter's set_local() callback retains the filter in the pipeline (the
+ * callback removes itself on non-float data).
  */
 
-#include "hdf5.h"
 #include <stdio.h>
+#include "hdf5.h"
 
 #define FILENAME "h5repack_floats.h5"
 #define DATASET  "data"
@@ -40,9 +40,9 @@ main(void)
     int     ret_value = 1;
 
     /* Non-integer floats: the 0.137f multiplier ensures every value carries
-     * non-trivial mantissa bits, so quantization by Granular BitRound is
-     * visible across the entire dataset rather than only on values that
-     * exceed the retained mantissa width. */
+     * non-trivial mantissa bits, so quantization by BitRound is visible
+     * across the entire dataset rather than only on values that exceed the
+     * retained mantissa width. */
     for (i = 0; i < DIM0; i++)
         for (j = 0; j < DIM1; j++)
             wdata[i][j] = ((float)(i * j) - (float)j) * 0.137f;

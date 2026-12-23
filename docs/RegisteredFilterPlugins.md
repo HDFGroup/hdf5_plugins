@@ -65,6 +65,10 @@ The **Canonical Name** column is the string identifier used by `H5Z_class3_t` pl
 |`32029`   |`terse-prolix` _(proposed)_ |<a href="#trpx">TERSE/PROLIX</a>    |A lossless and fast compression of the diffraction data|
 |`32030`   |`ffmpeg` _(proposed)_ |<a href="#ffmpeg">FFMPEG</a>    |A lossy compression filter based on ffmpeg video library|
 |`32031`   |`jpeg2000` |<a href="#jpeg2000">JPEG2000</a>    | A compression filter for lossy and lossless coding|
+|`32032`   |`bitround` _(proposed)_ |<a href="#bitround">BitRound</a>    | The BitRound floating-point value quantization algorithm |
+|`32033`   |`htj2k` _(proposed)_ |<a href="#htj2k">HTJ2K</a>    | High-Throughput JPEG 2000 (HTJ2K) compression |
+|`32034`   |`phidelity_sci` _(proposed)_ |<a href="#phidelity-sci">Phidelity Sci</a>    | Error-bounded lossy and lossless compression of floating-point data |
+|`32035`   |`h5z-mans` _(proposed)_ |<a href="#mans">MANS</a>    | Lossless compression of unsigned 16-bit and 32-bit integer data |
 
 > [!NOTE]
 > Please contact the maintainer of a filter plugin for help with the plugin or its filter in the HDF5 library.
@@ -306,22 +310,30 @@ The filter's source code is available from https://github.com/lz4/lz4.
 
 #### Plugin ID `32004` Information
 
-Number of `cd_values[]` parameters is one (`cd_nelmts = 1`).
+Number of `cd_values[]` parameters is up to two (`cd_nelmts <= 2`).
 
 | `cd_values[]` | Description |
 |---|---|
 | `[0]` | Block size in bytes at most 2,113,929,216 bytes. Default is 1 GiB (1,073,741,824 bytes). (optional) |
+| `[1]` | Encoder selector, stored unsigned but interpreted as signed `int`. Negative values store as their two's-complement bit pattern, so `-8` prints as `4294967288` in `h5dump -p`. (optional) |
 
+`cd_values[1]` follows liblz4's `lz4frame` signed compression-level convention:
+
+ * `>= 2` selects `LZ4_compress_HC` at that level (`2..12`; higher values clamp to `12`, and `9` is the LZ4HC default).
+ * `0` or `1` selects the default fast encoder (`LZ4_compress_default`, acceleration `1`).
+ * A negative value selects `LZ4_compress_fast` with acceleration = `-cd_values[1] + 1` (so `-1` is acceleration `2`), clamped below at `-65536` (acceleration `LZ4_ACCELERATION_MAX`, currently `65537`). To request a specific acceleration `A >= 2`, set `cd_values[1] = 1 - A` (e.g. acceleration `9` → `-8`).
  The description of the chunk binary format produced by this plugin is at [LZ4_HDF5_format.md](https://github.com/HDFGroup/hdf5_plugins/blob/master/LZ4/LZ4_HDF5_format.md).
 
-`h5repack` example for the `--filter` option: `<objects list>:UD=32004,0,0`.
+`h5repack` examples for the `--filter` option:
+* default encoder, default block size: `<objects list>:UD=32004,0,0`
+* LZ4HC level 9 (archival), default block size: `<objects list>:UD=32004,0,2,0,9`
 
-https://github.com/HDFGroup/hdf5_plugins/tree/master/LZ4/src
+https://github.com/HDFGroup/hdf5_plugins/tree/master/LZ4/
 
 ##### Contact
 
-Michael Rissi (Dectris Ltd.)<br/>
-Email: michael dot rissi at dectris dot com
+HDF Group Helpdesk<br/>
+Email: help at hdfgroup dot org
 
 ---
 
@@ -770,11 +782,14 @@ SZ3 is a modular error-bounded lossy compression framework for scientific datase
 
 #### Plugin ID `32024` Information
 
-This filter is documented, implemented, and maintained at: https://github.com/szcompressor/SZ3/tree/master/tools/H5Z-SZ3.
+This plugin is documented, implemented, and maintained at: https://github.com/szcompressor/SZ3/tree/master/tools/H5Z-SZ3.
 
-License: https://github.com/szcompressor/SZ/blob/master/copyright-and-BSD-license.txt
+License: https://github.com/szcompressor/SZ3/blob/master/copyright-and-BSD-license.txt
 
 ##### Contact
+
+Kai Zhao<br/>
+Email: kzhao2 at fsu dot edu
 
 Sheng Di<br/>
 Email: sdi1 at anl dot gov
@@ -945,3 +960,180 @@ https://github.com/hmaarrfk/hdf5_jpeg2000/
 ##### Contact
 Mark Harfouche
 mark dot harfouche at gmail dot com
+
+#### Plugin ID `32033` <a name="htj2k"></a>
+
+[High Throughput JPEG 2000 (HTJ2K)](https://jpeg.org/jpeg2000/htj2k.html) is an addition to the JPEG 2000 family of International Standards developed by JPEG Committee (ISO/IEC JTC 1/SC 29/WG 1).
+HTJ2K brings an order of magnitude increase in throughput to JPEG 2000 at the expense of slightly reduced coding efficiency.
+Plugin features:
+
+* Bare high-throughput JPEG2000 codestream.
+* Lossless compression only. For lossy compression use an HTJ2K library and write the chunk directly with `H5Dwrite_chunk`.
+* Limited support of datatypes to ensure different HTJ2K libraries can read the chunks: `int8`, `uint8`, `int16`, `uint16`.
+* Chunk shapes with at most 3 non-unity dimensions.
+* Limited JPEG2000 "components" support: For chunks with 3 non-unity dimensions, the last non-unity dimension must be 3.
+* Not limited to a particular HTJ2K implementation.
+
+Plugin's `cd_values[]` are described at https://github.com/silx-kit/h5z-htj2k#filter-cd_values.
+
+Repository: https://github.com/silx-kit/h5z-htj2k.
+
+##### Contact
+
+https://github.com/silx-kit/h5z-htj2k
+
+---
+
+### BitRound <a name="bitround"></a>
+
+#### Filter Description
+
+BitRound is a lossy pre-compression filter for floating-point scientific data. It reduces the effective precision of each value to a level commensurate with the data's actual information content, producing output that compresses far more efficiently under subsequent lossless algorithms while introducing only controlled, bounded error.
+
+BitRound works by operating directly on the IEEE 754 bit representation of each value, independent of any chunk-level statistics. It retains a fixed number of leading mantissa bits and clears every trailing mantissa bit to zero. Values whose high-order bits already agree become identical once their low-order bits are zeroed, and adjacent values that round to the same retained bit pattern collapse to a single bit string. Both effects create the long runs of zero bits and repeated byte patterns that lossless compressors exploit.
+
+The user specifies the number of significant mantissa bits to keep, `NSB`. Every value in the dataset is treated identically: the filter rounds to nearest at that bit boundary by adding a half-ulp and then clearing the trailing mantissa bits (an integer "add-and-shave", with ties rounded away from zero). Because the mantissa encodes the significand relative to each value's own exponent, the error introduced is *relative* rather than absolute: the maximum relative error for any single value is $|\epsilon| / |x| ≤ 2^{-(NSB+1)}$. Users who prefer to specify precision in decimal terms can convert a target of `NSD` significant decimal digits via $NSB = \lceil NSD \cdot \log_2 10 \rceil ≈ \lceil 3.32 \cdot NSD \rceil$.
+
+This means the relative uncertainty introduced to any value is fixed in advance and uniform across the entire dataset, regardless of local dynamic range. A large value and a small value retain the same number of significant bits and therefore the same relative precision, while their absolute errors differ in proportion to their magnitudes. BitRound never inspects the minimum or maximum of a chunk; the precision it preserves does not adapt to the spread of the surrounding data, always retaining exactly `NSB` significant mantissa bits of resolution relative to each value's own magnitude.
+
+The algorithm paper: Klöwer M, Razinger M, Dominguez JJ, Düben PD, Palmer TN. "Compressing atmospheric data into its real information content." *Nat. Comput. Sci.* **1**(11), 713–724 (2021). [doi:10.1038/s43588-021-00156-2](https://doi.org/10.1038/s43588-021-00156-2)
+
+#### Plugin ID `32032` Information
+
+| `cd_values[]` | Description |
+|---|---|
+| `[0]` | **NSB** — number of significant mantissa bits to retain. The only user-facing parameter. **mandatory** |
+| `[1]` | Datum size in bytes — `4` (float32) or `8` (float64). **internal use, reserved** |
+| `[2]` | Flag: whether a fill value is defined (`0` = no, `1` = yes). Tells the encode loop whether slot `[3]`/`[4]` holds a meaningful sentinel to skip. **internal use, reserved** |
+| `[3]` | Raw fill value bytes, low 32 bits. For float32 the value fits in `[3]` alone; for float64 it spans `[3]`+`[4]`. **internal use, reserved** |
+| `[4]` | Raw fill value bytes, high 32 bits. **internal use, reserved** |
+
+Repository: https://github.com/HDFGroup/hdf5_plugins/tree/master/BITROUND
+
+##### Contact
+
+HDF Group Helpdesk<br>
+help at hdfgroup dot org
+
+---
+
+### Phidelity Sci <a name="phidelity-sci"></a>
+
+#### Filter Description
+
+Phidelity Sci compresses `float32` and `float64` data under one of three contracts chosen by the user: a guaranteed maximum absolute error, a guaranteed maximum relative error, or lossless (bit-exact) storage. Chunks of one to three dimensions are supported.
+
+Filter properties:
+
+* Every compressed chunk carries checksums. A damaged chunk is rejected rather than decoded incorrectly.
+* The compressed format is frozen and versioned. A newer decoder reads every earlier format version.
+* Output does not depend on the number of threads used to produce it.
+* Chunks the filter cannot handle, such as those of a non-floating-point datatype, are stored unfiltered. With the filter marked optional, a chunk that compression would enlarge is also stored raw.
+
+More information: https://www.deep-phi.com/en/scientific.
+
+#### Plugin ID `32034` Information
+
+The user sets the first four `cd_values[]`; the filter's `set_local` callback completes them to nine.
+
+| `cd_values[]` | Description |
+|---|---|
+| `[0]` | `cd_values[]` parameters definition version. Must be 1. This is the version of the `cd_values` layout only, independent of the compressed format version, which is stored in each compressed chunk. **User-set, mandatory.** |
+| `[1]` | Flags word: selects the contract (maximum absolute error, maximum relative error, or lossless) and the encoder setting. **User-set, mandatory.**<br/>- Bits 0–7: encoder setting — `0` = fast (default), `1` = size (smaller output, slower encoding); <br/>- Bits 8–9: contract — `0` = maximum absolute error, `1` = lossless (bit-exact), `2` = maximum relative error;<br/>- Bits 10–31: reserved, must be `0`.|
+| `[2]` | Error bound, low 32 bits of the IEEE 754 64-bit floating-point value (absolute, or relative to each value depending on the contract). Ignored in lossless mode. **User-set, mandatory.** |
+| `[3]` | Error bound, high 32 bits of the IEEE 754 64-bit floating-point value (absolute, or relative to each value depending on the contract). Ignored in lossless mode. **User-set, mandatory.** |
+| `[4]` | Chunk element datatype: `0` = float32; `1` = float64; `255` = datatype not handled by the filter. **Set by `set_local`.** |
+| `[5]` | Number of chunk dimensions, 1 to 3. **Set by `set_local`.** |
+| `[6]` up to `[8]` | Chunk dimensions, one value per dimension given in `[5]`. **Set by `set_local`.** |
+
+If the filter is optional, chunks are stored unfiltered when the filter does not support the datatype or when compression would enlarge them. If the filter is mandatory, the dataset creation or the write fails instead.
+
+The plugin is distributed in binary form only, under a proprietary license. There is no public source repository. Binaries are available from the maintainer on request. A separate read-only plugin, which decompresses but does not compress, may be freely redistributed in unmodified binary form so that data written with this filter remains readable.
+
+The plugin unique name registered with the HDF5 library (the `name` field of its `H5Z_class2_t`) is `phidelity_sci`.
+
+##### `h5repack` Examples
+
+* Absolute error `<= 1e-4`, fast setting:
+
+        h5repack -f UD=32034,0,4,1,0,3944497965,1058682594 in.h5 out.h5
+
+* Lossless:
+
+        h5repack -f UD=32034,0,4,1,256,0,0 in.h5 out.h5
+
+* Relative error `<= 1e-3`, size setting:
+
+        h5repack -f UD=32034,0,4,1,513,3539053052,1062232653 in.h5 out.h5
+
+##### Contact
+
+Sébastien Philippe, Deep Phi<br/>
+Email: dondenathea at gmail dot com<br/>
+Web: https://www.deep-phi.com
+
+---
+
+### MANS <a name="mans"></a>
+
+#### Filter Description
+
+MANS is a lossless compressor for multi-byte unsigned integer data, aimed at detector data and other scientific integer data. It first applies Adaptive Data Mapping (ADM), which maps unsigned 16-bit and 32-bit integers to 8-bit symbols, and then entropy-codes those symbols with asymmetric numeral systems (ANS).
+
+Filter properties:
+
+* Lossless (bit-exact) only. Both the encoder and the decoder are supported.
+* Limited to chunked datasets of unsigned 16-bit and unsigned 32-bit integers. The filter's `can_apply` callback rejects every other datatype.
+* Two modes, selected by the user:
+
+    * P-mode pairs ADM with a parallel ANS coder and is the portable mode
+    * R-mode pairs ADM with FSE and reaches a higher compression ratio
+
+* Mapping geometry of one to three dimensions. For chunks with more than three dimensions, the third and later dimensions are multiplied into the third mapping dimension.
+* Thread counts for the ADM stage are not user-facing. They are chosen by the `set_local` callback from an autotuning table and default to `32`.
+* Every compressed chunk starts with a 40-byte header that records the codec, the mode, the raw byte length and the geometry used for that chunk.
+
+The algorithm paper: Huang W, Yang J, Yin S, Li H, Gu Y, Liu Z, Jing X, Wei Z, Fu S, Hu H, Tan G, Tao D. "MANS: Efficient and Portable ANS Encoding for Multi-Byte Integer Data on CPUs and GPUs." In *Proceedings of the International Conference for High Performance Computing, Networking, Storage and Analysis* (SC '25), 1299–1314 (2025). [doi:10.1145/3712285.3759825](https://doi.org/10.1145/3712285.3759825)
+
+Repository: https://github.com/hpdps-group/MANS.
+
+#### Plugin ID `32035` Information
+
+The user sets a single value (`cd_nelmts` is `1`). The plugin's `set_local` callback then replaces it with the ten values that are stored in the plugin pipeline.
+
+User-set parameter (**mandatory**):
+
+| `cd_values[]` | Description |
+|---|---|
+| `[0]` | Mode:<br/>`0` = P-mode (ADM followed by a parallel ANS coder; the portable mode)<br/>`1` = R-mode (ADM followed by FSE; higher compression ratio) |
+
+Parameters stored in the plugin pipeline by `set_local`:
+
+| `cd_values[]` | Description |
+|---|---|
+| `[0]` | Backend the plugin encodes with. The plugin always writes `0` (CPU). |
+| `[1]` | Chunk element datatype: `0` = unsigned 16-bit; `1` = unsigned 32-bit. |
+| `[2]` | Thread count used by the ADM stage when compressing. Taken from an autotuning table, `32` by default. |
+| `[3]` | Thread count used by the ADM stage when decompressing. Taken from an autotuning table, `32` by default. |
+| `[4]` | Mode, the user-set value from the table above. |
+| `[5]` | Number of mapping dimensions, 1 to 3. |
+| `[6]` to `[8]` | Chunk dimensions `nx`, `ny`, `nz`, one value per dimension given in `[5]`. Unused dimensions are `0`. For chunks with more than three dimensions, the third and later dimensions are multiplied into `nz`. |
+| `[9]` | Number of elements in a chunk. |
+
+The plugin unique name registered with the HDF5 library (the `name` field of its `H5Z_class2_t`) is `h5z-mans`.
+
+Plugin source and documentation: https://github.com/hpdps-group/MANS/tree/main/tools/H5Z-MANS.
+
+License: BSD 3-Clause, https://github.com/hpdps-group/MANS/blob/main/LICENSE.
+
+##### `h5repack` Example
+
+* R-mode:
+
+        h5repack -f UD=32035,0,1,1 in.h5 out.h5
+
+##### Contact
+
+Haoxu Li<br/>
+Email: lihaoxu21 at mails dot ucas dot ac dot cn<br/>
+GitHub: [@LiHaoxu](https://github.com/LiHaoxu)

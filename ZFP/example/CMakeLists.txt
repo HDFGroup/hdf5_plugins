@@ -9,7 +9,7 @@
 # If you do not have access to either file, you may request a copy from
 # help@hdfgroup.org.
 #
-cmake_minimum_required (VERSION 3.18)
+cmake_minimum_required (VERSION 3.24)
 project (HDF5ZFP_EX C)
 
 set (dyn_examples
@@ -108,6 +108,7 @@ if (H5PL_BUILD_TESTING)
               -D "TEST_OUTPUT=${testname}.ddl.out"
               -D "TEST_EXPECT=0"
               -D "TEST_REFERENCE=${testname}.ddl"
+              -D "TEST_MASK_MOD=YES"
               -D "TEST_FILTER:STRING=PARAMS {[ -0-9]*}"
               -D "TEST_FILTER_REPLACE:STRING=PARAMS { XXXX }"
               -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"
@@ -169,6 +170,7 @@ if (H5PL_BUILD_TESTING)
               -D "TEST_OUTPUT=${resultfile}-${testname}.out"
               -D "TEST_EXPECT=${resultcode}"
               -D "TEST_REFERENCE=${resultfile}-${testname}.ddl"
+              -D "TEST_MASK_MOD=YES"
               -D "TEST_FILTER:STRING=PARAMS {[ -0-9]*}"
               -D "TEST_FILTER_REPLACE:STRING=PARAMS { XXXX }"
               -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"
@@ -234,6 +236,7 @@ if (H5PL_BUILD_TESTING)
               -D "TEST_OUTPUT=${resultfile}-${testname}.out"
               -D "TEST_EXPECT=${resultcode}"
               -D "TEST_REFERENCE=${resultfile}-${testname}.ddl"
+              -D "TEST_MASK_MOD=YES"
               -D "TEST_FILTER:STRING=PARAMS {[ -0-9]*}"
               -D "TEST_FILTER_REPLACE:STRING=PARAMS { XXXX }"
               -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"

@@ -9,7 +9,7 @@
 # If you do not have access to either file, you may request a copy from
 # help@hdfgroup.org.
 #
-cmake_minimum_required (VERSION 3.18)
+cmake_minimum_required (VERSION 3.24)
 project (H5PLExamples C)
 
 #-----------------------------------------------------------------------------
@@ -45,8 +45,8 @@ endif ()
 # Bitgroom filter
 set (BITGROOM_AVAILABLE 1)
 
-# Bitround filter
-set (BITROUND_AVAILABLE 1)
+# Granular Bitround filter
+set (GRANULAR_BITROUND_AVAILABLE 1)
 
 # Bitshuffle filter
 set (BSHUF_AVAILABLE 1)
@@ -107,6 +107,12 @@ endif ()
 # LZF filter
 if (NOT MINGW AND NOT H5PL_ALLOW_EXTERNAL_SUPPORT MATCHES "GIT")
   set (LZF_AVAILABLE 1)
+endif ()
+
+# SZ3 filter
+#   SZ3 has no decode-only build
+if (NOT MINGW AND NOT DISABLE_H5PL_ENCODER)
+  set (SZ3_AVAILABLE 1)
 endif ()
 
 # ZFP filter

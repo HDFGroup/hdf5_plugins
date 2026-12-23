@@ -29,7 +29,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Get sources for HDF5
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: HDFGroup/hdf5
           ref: "${{ inputs.hdf5_tag }}"
@@ -86,7 +86,9 @@ jobs:
             -DENABLE_ZFP=ON \
             -DENABLE_ZSTD=OFF \
             -DENABLE_BITGROOM=ON \
+            -DENABLE_GRANULAR_BITROUND=ON \
             -DENABLE_BITROUND=ON \
+            -DENABLE_SZ3=ON \
             -DENABLE_BSHUF=ON \
             ..
           cmake --build . --parallel 4 --config ${{ inputs.build_mode }}
@@ -105,10 +107,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Get sources for HDF5 plugins project
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Get sources for HDF5
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: HDFGroup/hdf5
           ref: "${{ inputs.hdf5_tag }}"
@@ -174,7 +176,9 @@ jobs:
             -DENABLE_ZFP=ON \
             -DENABLE_ZSTD=ON \
             -DENABLE_BITGROOM=ON \
+            -DENABLE_GRANULAR_BITROUND=ON \
             -DENABLE_BITROUND=ON \
+            -DENABLE_SZ3=ON \
             -DENABLE_BSHUF=ON \
             $GITHUB_WORKSPACE
           cmake --build . --parallel 4 --config ${{ inputs.build_mode }}
@@ -192,10 +196,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Get sources for HDF5 plugins project
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Get sources for HDF5
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: HDFGroup/hdf5
           ref: "${{ inputs.hdf5_tag }}"
@@ -260,7 +264,9 @@ jobs:
             -DENABLE_ZFP=ON \
             -DENABLE_ZSTD=ON \
             -DENABLE_BITGROOM=ON \
+            -DENABLE_GRANULAR_BITROUND=ON \
             -DENABLE_BITROUND=ON \
+            -DENABLE_SZ3=ON \
             -DENABLE_BSHUF=ON \
             $GITHUB_WORKSPACE
           cmake --build . --parallel 4 --config ${{ inputs.build_mode }}

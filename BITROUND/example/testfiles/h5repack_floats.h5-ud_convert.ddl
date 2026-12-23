@@ -5,13 +5,13 @@ GROUP "/" {
       DATASPACE  SIMPLE { ( 32, 64 ) / ( 32, 64 ) }
       STORAGE_LAYOUT {
          CHUNKED ( 4, 8 )
-         SIZE 8192 (1.000:1 COMPRESSION)
+         SIZE XXX (1.XXXX:1 COMPRESSION)
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 32023
-            COMMENT Granular BitRound filter
-            PARAMS { 3 4 0 0 0 }
+            FILTER_ID 32032
+            COMMENT BitRound filter (doi:10.1038/s43588-021-00156-2) https://github.com/HDFGroup/hdf5_plugins/tree/master/BITROUND
+            PARAMS { 7 4 0 0 0 }
          }
       }
       FILLVALUE {

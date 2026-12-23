@@ -10,7 +10,7 @@
       "inherits": "ci-base",
       "cacheVariables": {
         "H5PL_VERS_MAJOR": {"type": "STRING", "value": "2"},
-        "H5PL_VERS_MINOR": {"type": "STRING", "value": "2"},
+        "H5PL_VERS_MINOR": {"type": "STRING", "value": "4"},
         "H5PL_VERS_RELEASE": {"type": "STRING", "value": "0"},
         "H5PL_ALLOW_EXTERNAL_SUPPORT": {"type": "STRING", "value": "TGZ"},
         "H5PL_COMP_TGZPATH": {"type": "STRING", "value": "${sourceDir}/libs"},
@@ -29,6 +29,8 @@
         "HDF5_PACKAGE_NAME": {"type": "STRING", "value": "hdf5"},
         "BITGROOM_TGZ_NAME": {"type": "STRING", "value": "bitgroom-1.0.tar.gz"},
         "BITGROOM_PACKAGE_NAME": {"type": "STRING", "value": "bitgroom"},
+        "GRANULAR_BITROUND_TGZ_NAME": {"type": "STRING", "value": "granular_bitround-1.0.tar.gz"},
+        "GRANULAR_BITROUND_PACKAGE_NAME": {"type": "STRING", "value": "granular_bitround"},
         "BITROUND_TGZ_NAME": {"type": "STRING", "value": "bitround-1.0.tar.gz"},
         "BITROUND_PACKAGE_NAME": {"type": "STRING", "value": "bitround"},
         "BUILD_BSHUF_LZ4_LIBRARY_SOURCE": "ON",
@@ -181,7 +183,7 @@
       ],
       "filter": {
         "exclude": {
-          "name": "H5DUMP-h5ex_d_granularbr|H5ZFP_UD-h5dump-ud_mesh_convert"
+          "name": "H5DUMP-h5ex_d_granularbr"
         }
       }
     },
@@ -198,11 +200,6 @@
       "inherits": [
         "ci-macos-arm64-Release-Clang"
       ],
-      "filter": {
-        "exclude": {
-          "name": "H5ZFP_UD-h5dump-ud_mesh_convert"
-        }
-      },
       "execution": {
         "noTestsAction": "error",
         "timeout": 180,
@@ -221,12 +218,7 @@
       "configurePreset": "ci-StdShar-GNUC",
       "inherits": [
         "ci-x64-Release-GNUC"
-      ],
-      "filter": {
-        "exclude": {
-          "name": "H5ZFP_UD-h5dump-ud_mesh_convert"
-        }
-      }
+      ]
     },
     {
       "name": "ci-StdShar-win-Intel",
@@ -236,7 +228,7 @@
       ],
       "filter": {
         "exclude": {
-          "name": "H5DUMP-h5ex_d_granularbr|H5ZFP_UD-h5dump-ud_mesh_convert"
+          "name": "H5DUMP-h5ex_d_granularbr"
         }
       },
       "condition": {

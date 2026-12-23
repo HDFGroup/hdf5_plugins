@@ -31,9 +31,8 @@ Obtaining HDF5 Filter source code
 
 CMake version
    1. We suggest you obtain the latest CMake from the Kitware web site.
-      The HDF5 Filters 1."Y.X" product requires a minimum CMake version 3.18,
-      where "Y.X" is the current HDF5 release version. If you are using
-      VS2022, the minimum version is 3.21.
+      The HDF5 Filters 1."Y.X" product requires a minimum CMake version 3.24,
+      where "Y.X" is the current HDF5 release version.
 
 Note:
    To change the install prefix from the platform defaults initialize
@@ -82,6 +81,8 @@ To build HDF5 Filter libraries you will need to:
    5. From the "myhdfstuff" directory execute the CTest Script with the
       following options:
 
+      On 64-bit Windows with Visual Studio 2026, execute:
+         ctest -S HDF5PLconfig.cmake,BUILD_GENERATOR=VS2026 -C Release -VV -O hdf5.log
       On 32-bit Windows with Visual Studio 2022, execute:
          ctest -S HDF5PLconfig.cmake,BUILD_GENERATOR=VS2022 -C Release -VV -O hdf5.log
       On 64-bit Windows with Visual Studio 2022, execute:
@@ -257,8 +258,7 @@ IV. Further considerations
 ========================================================================
 
    1. We suggest you obtain the latest CMake for windows from the Kitware
-      web site. The HDF5 1."Y.X" product requires a minimum CMake version 3.18.
-      If you are using VS2022, the CMake minimum version is 3.21.
+      web site. The HDF5 Filters 1."Y.X" product requires a minimum CMake version 3.24.
 
    2. If you are building on Apple Darwin platforms, you should add the
       following options:
@@ -391,6 +391,7 @@ These five steps are described in detail below.
             * Unix Makefiles
             * Visual Studio 16 2019
             * Visual Studio 17 2022
+            * Visual Studio 18 2026
 
         <options> is:
             * XXX_INCLUDE_DIR:PATH=<path to XXX includes directory>
@@ -420,9 +421,9 @@ These five steps are described in detail below.
                 ############################# bitgroom ################################################
                 set (BITGROOM_TGZ_NAME "bitgroom-1.0.tar.gz" CACHE STRING "Use BITGROOM from compressed file" FORCE)
                 set (BITGROOM_PACKAGE_NAME "bitgroom" CACHE STRING "Name of BITGROOM package" FORCE)
-                ############################# bitround ################################################
-                set (BITROUND_TGZ_NAME "bitround-1.0.tar.gz" CACHE STRING "Use BITROUND from compressed file" FORCE)
-                set (BITROUND_PACKAGE_NAME "bitround" CACHE STRING "Name of BITROUND package" FORCE)
+                ############################# granular bitround ################################################
+                set (GRANULAR_BITROUND_TGZ_NAME "granular_bitround-1.0.tar.gz" CACHE STRING "Use GRANULAR_BITROUND from compressed file" FORCE)
+                set (GRANULAR_BITROUND_PACKAGE_NAME "granular_bitround" CACHE STRING "Name of GRANULAR_BITROUND package" FORCE)
                 ############################# bitshuffle ################################################
                 set (BUILD_BSHUF_LZ4_LIBRARY_SOURCE ON CACHE BOOL "build the lz4 library within the BSHUF plugin" FORCE)
                 set (BSHUF_GIT_URL "https://github.com/kiyo-masui/bitshuffle.git" CACHE STRING "Use BSHUF from HDF repository" FORCE)
@@ -686,8 +687,8 @@ BLOSC2_USE_EXTERNAL            "Use External Library Building for BLOSC2"       
 ------ BITGROOM ------
 BITGROOM_USE_EXTERNAL          "Use External Library Building for BITGROOM"     1
 
------- BITROUND ------
-BITROUND_USE_EXTERNAL          "Use External Library Building for BITGROUND"     1
+------ GRANULAR_BITROUND ------
+GRANULAR_BITROUND_USE_EXTERNAL "Use External Library Building for GRANULAR_BITROUND" 1
 
 ------ BSHUF ------
 BUILD_BSHUF_LZ4_LIBRARY_SOURCE "build the lz4 library within the BSHUF plugin"  ON
@@ -791,15 +792,15 @@ For instance, to change the support files to use a local directory, edit CMakeUs
   "version": 6,
   "configurePresets": [
     {
-      "name": "my-HDF5220",
+      "name": "my-HDF5240",
       "hidden": true,
       "environment": {
-        "HDF5_ROOT": "${sourceParentDir}/HDF_Group/HDF5/2.2.0"
+        "HDF5_ROOT": "${sourceParentDir}/HDF_Group/HDF5/2.4.0"
       },
       "cacheVariables": {
-        "HDF5_ROOT": {"type": "STRING", "value": "${sourceParentDir}/HDF_Group/HDF5/2.2.0"},
+        "HDF5_ROOT": {"type": "STRING", "value": "${sourceParentDir}/HDF_Group/HDF5/2.4.0"},
         "H5PL_VERS_MAJOR": {"type": "STRING", "value": "2"},
-        "H5PL_VERS_MINOR": {"type": "STRING", "value": "2"},
+        "H5PL_VERS_MINOR": {"type": "STRING", "value": "4"},
         "H5PL_VERS_RELEASE": {"type": "STRING", "value": "0"},
         "H5PL_BUILD_TESTING": "ON",
         "H5PL_BUILD_EXAMPLES": "ON"
@@ -809,10 +810,10 @@ For instance, to change the support files to use a local directory, edit CMakeUs
       "name": "my-HDF5Dev",
       "hidden": true,
       "environment": {
-        "HDF5_ROOT": "${sourceParentDir}/HDF_Group/HDF5/2.2.0"
+        "HDF5_ROOT": "${sourceParentDir}/HDF_Group/HDF5/2.4.0"
       },
       "cacheVariables": {
-        "HDF5_ROOT": {"type": "STRING", "value": "${sourceParentDir}/HDF_Group/HDF5/2.2.0"},
+        "HDF5_ROOT": {"type": "STRING", "value": "${sourceParentDir}/HDF_Group/HDF5/2.4.0"},
         "H5PL_BUILD_TESTING": "ON",
         "H5PL_BUILD_EXAMPLES": "ON"
       }

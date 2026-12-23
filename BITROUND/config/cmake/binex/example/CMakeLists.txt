@@ -9,11 +9,11 @@
 # If you do not have access to either file, you may request a copy from
 # help@hdfgroup.org.
 #
-cmake_minimum_required (VERSION 3.18)
+cmake_minimum_required (VERSION 3.24)
 project (HDFPL_EX C)
 
 set (dyn_examples
-    h5ex_d_granularbr
+    h5ex_d_bitround
 )
 
 if (USE_SHARED_LIBS)
@@ -22,7 +22,7 @@ else ()
   add_definitions (-DH5_BUILT_AS_STATIC_LIB)
 endif ()
 
-#run-time loadable granularbr library examples
+#run-time loadable bitround library examples
 foreach (example ${dyn_examples})
   add_executable (${example} ${PROJECT_SOURCE_DIR}/${example}.c)
   target_include_directories(${example} PRIVATE ${H5PL_HDF5_INCLUDE_DIRS})
@@ -35,7 +35,7 @@ endforeach ()
 
 if (H5PL_BUILD_TESTING)
   # h5repack test input generator. Target name is plugin-suffixed because the
-  # BITROUND and BITGROOM trees share the same CMake project and source file
+  # GRANULAR_BITROUND and BITROUND trees share the same CMake project and source file
   # basename (issue #240).
   add_executable (h5repack_floats_bitround ${PROJECT_SOURCE_DIR}/h5repack_floats.c)
   target_include_directories(h5repack_floats_bitround PRIVATE ${H5PL_HDF5_INCLUDE_DIRS})
@@ -122,12 +122,6 @@ if (H5PL_BUILD_TESTING)
       set_tests_properties (H5DUMP-${testname} PROPERTIES
           WORKING_DIRECTORY "${PROJECT_BINARY_DIR}"
           DEPENDS ${testname})
-      # This test currently fails on ARM64 Windows and needs more investigation
-      if ("H5DUMP-${testname}" MATCHES "H5DUMP-h5ex_d_granularbr" AND MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 8)
-        if (CMAKE_SYSTEM_PROCESSOR MATCHES "ARM64|AARCH64" OR CMAKE_C_COMPILER_ARCHITECTURE_ID MATCHES "ARM64")
-          set_tests_properties (H5DUMP-${testname} PROPERTIES DISABLED TRUE)
-        endif ()
-      endif ()
       set (last_test "H5DUMP-${testname}")
     endif ()
   endmacro ()
@@ -156,14 +150,14 @@ if (H5PL_BUILD_TESTING)
     else ()
       set (TESTLIBDIR "${HDF5_LIBRARY_PATH}")
     endif ()
-    # Generate the float-data input file for h5repack. The Granular BitRound
-    # filter's set_local() callback removes the filter from the pipeline on
-    # non-float datasets, so the input must contain float data for the test
-    # to actually exercise the filter (issue #240). Routed through
-    # runTest.cmake so PATH/DYLD_LIBRARY_PATH/LD_LIBRARY_PATH are set up for
-    # the helper to find the HDF5 runtime library on every platform
-    # (Windows in particular has no rpath equivalent and reports
-    # STATUS_DLL_NOT_FOUND if the HDF5 DLL is not on PATH).
+    # Generate the float-data input file for h5repack. The BitRound filter's
+    # set_local() callback removes the filter from the pipeline on non-float
+    # datasets, so the input must contain float data for the test to actually
+    # exercise the filter (issue #240). Routed through runTest.cmake so
+    # PATH/DYLD_LIBRARY_PATH/LD_LIBRARY_PATH are set up for the helper to find
+    # the HDF5 runtime library on every platform (Windows in particular has
+    # no rpath equivalent and reports STATUS_DLL_NOT_FOUND if the HDF5 DLL is
+    # not on PATH).
     add_test (
         NAME H5BITROUND_UD-${testname}-gen-input
         COMMAND "${CMAKE_COMMAND}"
@@ -212,10 +206,10 @@ if (H5PL_BUILD_TESTING)
       set (last_test "H5BITROUND_UD-h5dump-${testname}")
       # Verify that the filter actually modifies the dataset values: dump the
       # data (no -pH) and compare against a captured reference of the
-      # quantized output. Granular BitRound's encoding was made bit-
-      # reproducible across platforms by replacing the libm log10()/floor()
-      # chain in ccr_gbr() with a deterministic power-of-10 table lookup
-      # (see comment in src/H5Zgranularbr.c above ccr_gbr_dgt_nbr()).
+      # quantized output. BitRound's encoding is bit-deterministic across
+      # platforms (its inner loop is pure integer bit ops, with the bit-zero
+      # count derived once per call from NSD via ceil() of a constant
+      # expression), so the captured reference is portable.
       add_test (
           NAME H5BITROUND_UD-h5dump-data-${testname}
           COMMAND "${CMAKE_COMMAND}"
@@ -239,8 +233,8 @@ if (H5PL_BUILD_TESTING)
   # Copy all the HDF5 files from the source directory into the test directory
   # --------------------------------------------------------------------
   set (LIST_OTHER_TEST_FILES
-      h5ex_d_granularbr.ddl
-      h5ex_d_granularbr.tst
+      h5ex_d_bitround.ddl
+      h5ex_d_bitround.tst
       h5repack_floats.h5-ud_convert.ddl
       h5repack_floats.h5-ud_convert-data.ddl
       ud_convert.h5repack_floats.h5.tst
@@ -251,11 +245,11 @@ if (H5PL_BUILD_TESTING)
   endforeach ()
   add_custom_target(example_files ALL COMMENT "Copying files needed by example tests" DEPENDS ${example_files_list})
 
-  ADD_H5_TEST (h5ex_d_granularbr)
+  ADD_H5_TEST (h5ex_d_bitround)
 
   if (NOT DISABLE_H5PL_ENCODER)
     #UD BITROUND
-    ADD_H5_UD_TEST (ud_convert 0 h5repack_floats.h5 --enable-error-stack -v -f UD=32023,0,5,3,4,0,0,0 -l CHUNK=4x8)
+    ADD_H5_UD_TEST (ud_convert 0 h5repack_floats.h5 --enable-error-stack -v -f UD=32032,0,5,3,4,0,0,0 -l CHUNK=4x8)
   endif ()
 
 endif ()

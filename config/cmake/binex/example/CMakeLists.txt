@@ -9,7 +9,7 @@
 # If you do not have access to either file, you may request a copy from
 # help@hdfgroup.org.
 #
-cmake_minimum_required (VERSION 3.18)
+cmake_minimum_required (VERSION 3.24)
 project (HDF5PL_EX C)
 
 set (dyn_examples)
@@ -22,7 +22,7 @@ endif ()
 if (BITGROOM_AVAILABLE)
   set (dyn_examples ${dyn_examples} h5ex_d_bitgroom)
 endif ()
-if (BITROUND_AVAILABLE)
+if (GRANULAR_BITROUND_AVAILABLE)
   set (dyn_examples ${dyn_examples} h5ex_d_granularbr)
 endif ()
 if (BSHUF_AVAILABLE)
@@ -47,6 +47,9 @@ endif ()
 set (extra_examples)
 if (ZFP_AVAILABLE)
   set (extra_examples ${extra_examples} h5ex_d_zfp)
+endif ()
+if (SZ3_AVAILABLE)
+  set (extra_examples ${extra_examples} h5ex_d_sz3)
 endif ()
 
 if (USE_SHARED_LIBS)
@@ -340,6 +343,9 @@ if (H5PL_BUILD_TESTING)
   endif ()
   ## special filter
   ADD_H5_TEST (h5ex_d_zfp FILTERALL)
+  if (SZ3_AVAILABLE)
+    ADD_H5_TEST (h5ex_d_sz3 FILTERALL)
+  endif ()
 
   if (NOT DISABLE_H5PL_ENCODER)
     #UD BZ2$

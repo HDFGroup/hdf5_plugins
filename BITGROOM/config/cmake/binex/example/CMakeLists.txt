@@ -9,7 +9,7 @@
 # If you do not have access to either file, you may request a copy from
 # help@hdfgroup.org.
 #
-cmake_minimum_required (VERSION 3.18)
+cmake_minimum_required (VERSION 3.24)
 project (HDFPL_EX C)
 
 set (dyn_examples
@@ -35,7 +35,7 @@ endforeach ()
 
 if (H5PL_BUILD_TESTING)
   # h5repack test input generator. Target name is plugin-suffixed because the
-  # BITROUND and BITGROOM trees share the same CMake project and source file
+  # GRANULAR_BITROUND and BITGROOM trees share the same CMake project and source file
   # basename (issue #240).
   add_executable (h5repack_floats_bitgroom ${PROJECT_SOURCE_DIR}/h5repack_floats.c)
   target_include_directories(h5repack_floats_bitgroom PRIVATE ${H5PL_HDF5_INCLUDE_DIRS})
@@ -111,7 +111,7 @@ if (H5PL_BUILD_TESTING)
           NAME H5DUMP-${testname}
           COMMAND "${CMAKE_COMMAND}"
               -D "TEST_PROGRAM=${H5PL_HDF5_DUMP_EXECUTABLE}"
-              -D "TEST_ARGS:STRING=--enable-error-stack;-pH;${testname}.h5"
+              -D "TEST_ARGS:STRING=--enable-error-stack;-p;${testname}.h5"
               -D "TEST_FOLDER=${PROJECT_BINARY_DIR}"
               -D "TEST_OUTPUT=${testname}.ddl.out"
               -D "TEST_EXPECT=0"

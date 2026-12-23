@@ -69,10 +69,10 @@ jobs:
         run: vcpkg install zlib-ng
 
       - name: Get sources for HDF5 plugins project
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Get sources for HDF5
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: HDFGroup/hdf5
           ref: "${{ inputs.hdf5_tag }}"
@@ -95,6 +95,10 @@ jobs:
           echo "CXX=cl.exe" >> $GITHUB_ENV
           echo "CC=cl.exe" >> $GITHUB_ENV
 
+      # NOTE: VCPKG_USE_LEGACY_APPLOCAL is a temporary fix for an issue with vcpkg
+      # (https://github.com/microsoft/vcpkg-tool/issues/2076) that causes a race in
+      # CI which fails Windows builds. This should be removed once the issue is
+      # resolved.
       - name: Build HDF5
         shell: bash
         run: |
@@ -103,6 +107,7 @@ jobs:
           cd build
           cmake \
             -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake \
+            -DVCPKG_USE_LEGACY_APPLOCAL=ON \
             -DCMAKE_BUILD_TYPE=${{ inputs.build_mode }} \
             -DCMAKE_INSTALL_PREFIX="${{ github.workspace }}/hdf5_build" \
             -DBUILD_STATIC_LIBS=OFF \
@@ -114,15 +119,24 @@ jobs:
           cmake --build . --parallel 4 --config ${{ inputs.build_mode }}
           cmake --install . --config ${{ inputs.build_mode }}
 
+      # NOTE: VCPKG_USE_LEGACY_APPLOCAL is a temporary fix for an issue with vcpkg
+      # (https://github.com/microsoft/vcpkg-tool/issues/2076) that causes a race in
+      # CI which fails Windows builds. This should be removed once the issue is
+      # resolved.
       - name: Build HDF5 plugins project
         shell: bash
         run: |
           mkdir "${{ runner.workspace }}/build"
           cd "${{ runner.workspace }}/build"
           # TODO: Re-enable ZFP testing once CMake logic is fixed
+          # HDF5 above is built in one configuration only. Generate only that one:
+          # imported HDF5 targets without a location for a configuration are an
+          # error (CMake policy CMP0111).
           cmake \
             -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake \
+            -DVCPKG_USE_LEGACY_APPLOCAL=ON \
             -DCMAKE_BUILD_TYPE=${{ inputs.build_mode }} \
+            -DCMAKE_CONFIGURATION_TYPES=${{ inputs.build_mode }} \
             -DHDF5_DIR="${{ github.workspace }}/hdf5_build/cmake" \
             -DH5PL_BUILD_TESTING=ON \
             -DH5PL_BUILD_EXAMPLES=ON \
@@ -135,7 +149,9 @@ jobs:
             -DENABLE_ZFP=OFF \
             -DENABLE_ZSTD=ON \
             -DENABLE_BITGROOM=OFF \
+            -DENABLE_GRANULAR_BITROUND=OFF \
             -DENABLE_BITROUND=OFF \
+            -DENABLE_SZ3=OFF \
             -DENABLE_BSHUF=OFF \
             $GITHUB_WORKSPACE
           cmake --build . --parallel 4 --config ${{ inputs.build_mode }}

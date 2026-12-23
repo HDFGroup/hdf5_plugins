@@ -9,24 +9,8 @@
 # If you do not have access to either file, you may request a copy from
 # help@hdfgroup.org.
 #
-cmake_minimum_required (VERSION 3.18)
+cmake_minimum_required (VERSION 3.24)
 project (H5ZSTD C)
-
-if (POLICY CMP0074)
-  # find_package() uses <PackageName>_ROOT variables.
-  cmake_policy (SET CMP0074 NEW)
-endif ()
-
-if (POLICY CMP0083)
-  # To control generation of Position Independent Executable (PIE) or not,
-  # some flags are required at link time.
-  cmake_policy (SET CMP0083 NEW)
-endif ()
-
-# Avoid warning about DOWNLOAD_EXTRACT_TIMESTAMP in CMake 3.24:
-if (CMAKE_VERSION VERSION_GREATER_EQUAL "3.24.0")
-    cmake_policy(SET CMP0135 NEW)
-endif()
 
 #-----------------------------------------------------------------------------
 # Basic H5ZSTD stuff here
@@ -99,7 +83,11 @@ endif ()
 #-----------------------------------------------------------------------------
 # zstd Library Settings
 #-----------------------------------------------------------------------------
-if (NOT ZSTD_USE_EXTERNAL)
+if (ZSTD_USE_EXTERNAL)
+  # Ignore a ZSTD_FOUND left in the cache by another project (pkg-config
+  # results are cached), which would skip building the library here
+  set (ZSTD_FOUND FALSE)
+else ()
   find_package (ZSTD NAMES ${ZSTD_PACKAGE_NAME})
   if (ZSTD_FOUND)
     if (TARGET zstd::libzstd)

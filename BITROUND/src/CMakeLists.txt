@@ -9,7 +9,7 @@
 # If you do not have access to either file, you may request a copy from
 # help@hdfgroup.org.
 #
-cmake_minimum_required (VERSION 3.18)
+cmake_minimum_required (VERSION 3.24)
 project (H5BITROUND_SRC C)
 
 #-----------------------------------------------------------------------------
@@ -29,7 +29,7 @@ set (H5BITROUND_INCLUDE_DIRS ${H5BITROUND_INCLUDE_DIRS}
 # Define H5BITROUND Library
 #-----------------------------------------------------------------------------
 set (H5BITROUND_SRCS
-    ${H5BITROUND_SRC_SOURCE_DIR}/H5Zgranularbr.c
+    ${H5BITROUND_SRC_SOURCE_DIR}/H5Zbitround.c
 )
 
 add_library (${H5BITROUND_LIB_TARGET} MODULE ${H5BITROUND_SRCS})
