@@ -66,6 +66,7 @@ Upon receiving a request with the above information, HDF Group will register the
 |`32033`   |<a href="#htj2k">HTJ2K</a>    | High-Throughput JPEG 2000 (HTJ2K) compression |
 |`32034`   |<a href="#phidelity-sci">Phidelity Sci</a>    | Error-bounded lossy and lossless compression of floating-point data |
 |`32035`   |<a href="#mans">MANS</a>    | Lossless compression of unsigned 16-bit and 32-bit integer data |
+|`32036`   |<a href="#pcodec">PCODEC</a>    | Lossless compression of numerical sequences |
 
 > [!NOTE]
 > Please contact the maintainer of a filter plugin for help with the plugin or its filter in the HDF5 library.
@@ -1096,3 +1097,40 @@ License: BSD 3-Clause, https://github.com/hpdps-group/MANS/blob/main/LICENSE.
 Haoxu Li<br/>
 Email: lihaoxu21 at mails dot ucas dot ac dot cn<br/>
 GitHub: [@LiHaoxu](https://github.com/LiHaoxu)
+
+---
+
+### PCODEC <a name="pcodec"></a>
+
+#### Filter Description
+
+Pcodec (also written Pco) is a lossless codec for numerical sequences. It targets columnar and time-series numeric data rather than the byte streams that general-purpose LZ compressors are built for, and supports the numeric types `uint8`, `uint16`, `uint32`, `uint64`, `int8`, `int16`, `int32`, `int64`, `float16`, `float32` and `float64`.
+
+Filter properties:
+
+* Lossless (bit-exact) only.
+* Compression proceeds in stages: a *mode* that captures approximate structure in the numbers, delta encoding where it helps, and a binning stage that stores each value as an entropy-coded bin together with an exact offset within that bin.
+* Chunks are split into pages, by default up to 2<sup>18</sup> (about 262,000) numbers per page.
+* The compressed format carries 8-bit major and minor format version numbers. A given version of the codec library decodes data written by earlier or equal versions, and by later versions within the same compatibility line.
+
+The algorithm paper: Loncaric M, Jeppesen N, Zinberg B. "Pcodec: Better Compression for Numerical Sequences." arXiv:2502.06112 (2025). https://arxiv.org/abs/2502.06112
+
+The pcodec algorithm and its reference implementation are maintained at https://github.com/pcodec/pcodec, under the Apache-2.0 license. The compressed format is documented at https://github.com/pcodec/pcodec/blob/main/docs/format.md.
+
+#### Plugin ID `32036` Information
+
+**TBD.** The plugin's filter parameters (`cd_nelmts` and `cd_values[]`) have not been supplied by the plugin maintainer yet, and will be documented here before this entry is published.
+
+The plugin unique name registered with the HDF5 library (the `name` field of its `H5Z_class2_t`) is **TBD**.
+
+Plugin source and documentation: **TBD**.
+
+License: **TBD**.
+
+##### `h5repack` Example
+
+**TBD.**
+
+##### Contact
+
+**TBD** — pending the maintainer's confirmation of which contact address to publish.
