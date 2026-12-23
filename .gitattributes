@@ -1,0 +1,4 @@
+# h5dump reference files are compared byte for byte on Cygwin and Unix, and
+# runTest.cmake converts them itself on native Windows, so always check them
+# out with LF regardless of core.autocrlf.
+*.ddl text eol=lf
