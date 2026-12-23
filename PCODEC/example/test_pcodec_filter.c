@@ -12,9 +12,10 @@
 /************************************************************
 
   Tests for the pcodec filter that go beyond the example program:
-  every supported datatype in both byte orders, every axis of a 3-D
-  chunk, small pages, invalid parameters, and chunks whose element
-  count does not match the dataset. Files are kept in memory.
+  every supported datatype in both byte orders, nonstandard datatypes,
+  every axis of a 3-D chunk, small pages, invalid parameters, and
+  chunks whose element count does not match the dataset. Files are
+  kept in memory.
 
  ************************************************************/
 
@@ -226,6 +227,51 @@ test_types(hid_t file_id)
     H5Tclose(f16be);
 }
 
+/* Types that have a supported size but not the plain layout pcodec works on */
+static void
+test_nonstandard_types(hid_t file_id)
+{
+    const hsize_t      dims[1] = {200};
+    const unsigned int cd[1]   = {8};
+    struct {
+        const char *name;
+        hid_t       type_id;
+    } types[6];
+    int i;
+
+    /* 12 significant bits in 16, at the bottom and at the top */
+    types[0].name = "int_12_bit";
+    SETUP((types[0].type_id = H5Tcopy(H5T_STD_I16LE)) >= 0);
+    SETUP(H5Tset_precision(types[0].type_id, 12) >= 0);
+    types[1].name = "int_12_bit_offset_4";
+    SETUP((types[1].type_id = H5Tcopy(H5T_STD_U16BE)) >= 0);
+    SETUP(H5Tset_precision(types[1].type_id, 12) >= 0);
+    SETUP(H5Tset_offset(types[1].type_id, 4) >= 0);
+    types[2].name = "int_24_bit";
+    SETUP((types[2].type_id = H5Tcopy(H5T_STD_I32LE)) >= 0);
+    SETUP(H5Tset_precision(types[2].type_id, 24) >= 0);
+    /* IEEE field positions, but a different meaning of the bits */
+    types[3].name = "float32_ebias";
+    SETUP((types[3].type_id = H5Tcopy(H5T_IEEE_F32LE)) >= 0);
+    SETUP(H5Tset_ebias(types[3].type_id, 126) >= 0);
+    types[4].name = "float64_norm_none";
+    SETUP((types[4].type_id = H5Tcopy(H5T_IEEE_F64LE)) >= 0);
+    SETUP(H5Tset_norm(types[4].type_id, H5T_NORM_NONE) >= 0);
+    types[5].name = "float16_ebias";
+    types[5].type_id = make_float16(H5T_ORDER_LE);
+    SETUP(H5Tset_ebias(types[5].type_id, 16) >= 0);
+
+    for (i = 0; i < 6; i++) {
+        hid_t dset_id =
+            create_dataset(file_id, types[i].name, types[i].type_id, 1, dims, dims, 0, 1, cd);
+        CHECK(dset_id < 0, "%s: a nonstandard datatype was accepted", types[i].name);
+        CHECK(error_mentions("pcodec filter supports only"), "%s: wrong error message", types[i].name);
+        if (dset_id >= 0)
+            H5Dclose(dset_id);
+        H5Tclose(types[i].type_id);
+    }
+}
+
 /* Small pages add a header each. On data that doesn't compress, the output is
  * then much larger than the bound for the default page size. */
 static void
@@ -379,6 +425,7 @@ main(void)
     SETUP((file_id = H5Fcreate("test_pcodec_filter.h5", H5F_ACC_TRUNC, H5P_DEFAULT, fapl_id)) >= 0);
 
     test_types(file_id);
+    test_nonstandard_types(file_id);
     test_page_size(file_id);
     test_invalid_parameters(file_id);
     test_huge_chunk_dimension();

@@ -1106,7 +1106,7 @@ GitHub: [@LiHaoxu](https://github.com/LiHaoxu)
 
 #### Filter Description
 
-Pcodec is a lossless codec for numerical sequences. This plugin compresses each chunk with pcodec. It supports 8, 16, 32 and 64-bit integers, signed and unsigned, and IEEE 754 16, 32 and 64-bit floating-point numbers, in little or big endian byte order. It can also reorder each chunk before compression so that the values along one chosen dimension are contiguous, for example each channel of a (time, channel) recording. The original order is restored on read.
+Pcodec is a lossless codec for numerical sequences. This plugin compresses each chunk with pcodec. It supports 8, 16, 32 and 64-bit integers, signed and unsigned, and IEEE 754 16, 32 and 64-bit floating-point numbers, in little or big endian byte order. Integers with padding bits (a precision smaller than the element size) and floating-point types that are not standard IEEE 754 are not supported. The plugin can also reorder each chunk before compression so that the values along one chosen dimension are contiguous, for example each channel of a (time, channel) recording. The original order is restored on read.
 
 https://github.com/pcodec/pcodec
 
@@ -1127,10 +1127,28 @@ Parameters added by `set_local`:
 | `cd_values[]` | Description |
 |---|---|
 | `[3]` | Revision of the filter format, currently `1`. |
-| `[4]` | Pcodec datatype code (`PCO_TYPE_*` in `cpcodec.h`). |
+| `[4]` | Pcodec datatype code, from the table below. |
 | `[5]` | Byte order of the dataset: `0` = little endian, `1` = big endian. |
 | `[6]` | Chunk rank (number of chunk dimensions). |
 | `[7]` and following | Chunk dimension sizes, slowest-varying first, as many as the chunk rank. |
+
+Pcodec datatype codes for `cd_values[4]` (the `PCO_TYPE_*` constants in `cpcodec.h`):
+
+| Code | Datatype | Element size (bytes) |
+|---|---|---|
+| `1` | `uint32` | 4 |
+| `2` | `uint64` | 8 |
+| `3` | `int32` | 4 |
+| `4` | `int64` | 8 |
+| `5` | `float32` | 4 |
+| `6` | `float64` | 8 |
+| `7` | `uint16` | 2 |
+| `8` | `int16` | 2 |
+| `9` | `float16` | 2 |
+| `10` | `uint8` | 1 |
+| `11` | `int8` | 1 |
+
+Each chunk is stored as a [pcodec standalone file](https://github.com/pcodec/pcodec/blob/main/docs/format.md).
 
 Repository: https://github.com/HDFGroup/hdf5_plugins/tree/master/PCODEC
 

@@ -9,7 +9,9 @@ Filter identifier: not yet registered. The prototype uses 400, from the
 256-511 range reserved for testing.
 
 Supported types: 8/16/32/64-bit signed and unsigned integers, and IEEE 754
-16/32/64-bit floats, in little or big endian byte order.
+16/32/64-bit floats, in little or big endian byte order. Integers with padding
+bits (a precision smaller than the element size) and floats that are not
+standard IEEE 754 are rejected when the dataset is created.
 
 cd_values
 ---------
@@ -23,7 +25,9 @@ User-set (all optional):
               compress; the order is restored on read
 Set by the filter's set_local callback:
   [3] filter format revision (1)
-  [4] pcodec dtype code (PCO_TYPE_* in cpcodec.h)
+  [4] pcodec dtype code (PCO_TYPE_* in cpcodec.h):
+        1 = uint32, 2 = uint64, 3 = int32, 4 = int64, 5 = float32,
+        6 = float64, 7 = uint16, 8 = int16, 9 = float16, 10 = uint8, 11 = int8
   [5] dataset byte order, 0 = little endian, 1 = big endian
   [6] chunk rank
   [7...] chunk dimensions, slowest-varying first

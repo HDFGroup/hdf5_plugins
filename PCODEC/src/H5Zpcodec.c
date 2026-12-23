@@ -21,7 +21,10 @@
  *       (time, channel) data, 1 compresses each channel's
  *       samples as one run.
  *   [3] filter format revision (currently 1).                Set by set_local.
- *   [4] pcodec dtype code (PCO_TYPE_* in cpcodec.h).         Set by set_local.
+ *   [4] pcodec dtype code (PCO_TYPE_* in cpcodec.h):         Set by set_local.
+ *       1 = u32, 2 = u64, 3 = i32, 4 = i64, 5 = f32,
+ *       6 = f64, 7 = u16, 8 = i16, 9 = f16, 10 = u8,
+ *       11 = i8.
  *   [5] dataset byte order: 0 = little, 1 = big endian.      Set by set_local.
  *   [6] chunk rank (number of dimensions).                   Set by set_local.
  *   [7...] chunk dimensions, slowest-varying first.          Set by set_local.
@@ -155,7 +158,9 @@ pcodec_error_name(enum PcoError err)
     }
 }
 
-/* Map an HDF5 datatype to a pcodec dtype code; 0 if unsupported. */
+/* Map an HDF5 datatype to a pcodec dtype code; 0 if unsupported. Types with
+ * padding bits, or floats that are not standard IEEE 754, are unsupported: their
+ * bytes would not be the values that the dtype code says they are. */
 static unsigned char
 pcodec_dtype_from_h5(hid_t type_id, size_t *elsize)
 {
@@ -163,6 +168,10 @@ pcodec_dtype_from_h5(hid_t type_id, size_t *elsize)
     size_t      size = H5Tget_size(type_id);
 
     *elsize = size;
+    if (cls != H5T_INTEGER && cls != H5T_FLOAT)
+        return 0;
+    if (H5Tget_precision(type_id) != size * 8 || H5Tget_offset(type_id) != 0)
+        return 0;
     if (cls == H5T_INTEGER) {
         H5T_sign_t sign = H5Tget_sign(type_id);
         int        is_signed;
@@ -184,16 +193,19 @@ pcodec_dtype_from_h5(hid_t type_id, size_t *elsize)
         }
     }
     if (cls == H5T_FLOAT) {
-        size_t spos, epos, esize, mpos, msize;
+        size_t spos, epos, esize, mpos, msize, ebias;
 
         if (H5Tget_fields(type_id, &spos, &epos, &esize, &mpos, &msize) < 0)
             return 0;
+        if (H5Tget_norm(type_id) != H5T_NORM_IMPLIED)
+            return 0;
+        ebias = H5Tget_ebias(type_id);
         /* Only IEEE 754 binary16/32/64 layouts */
-        if (size == 2 && spos == 15 && epos == 10 && esize == 5 && mpos == 0 && msize == 10)
+        if (size == 2 && spos == 15 && epos == 10 && esize == 5 && mpos == 0 && msize == 10 && ebias == 15)
             return PCO_TYPE_F16;
-        if (size == 4 && spos == 31 && epos == 23 && esize == 8 && mpos == 0 && msize == 23)
+        if (size == 4 && spos == 31 && epos == 23 && esize == 8 && mpos == 0 && msize == 23 && ebias == 127)
             return PCO_TYPE_F32;
-        if (size == 8 && spos == 63 && epos == 52 && esize == 11 && mpos == 0 && msize == 52)
+        if (size == 8 && spos == 63 && epos == 52 && esize == 11 && mpos == 0 && msize == 52 && ebias == 1023)
             return PCO_TYPE_F64;
     }
     return 0;
@@ -210,7 +222,8 @@ H5Z_pcodec_can_apply(hid_t dcpl_id, hid_t type_id, hid_t space_id)
 
     if (pcodec_dtype_from_h5(type_id, &elsize) == 0) {
         PUSH_ERR("H5Z_pcodec_can_apply", H5E_BADTYPE,
-                 "pcodec filter supports only 8/16/32/64-bit integers and IEEE 16/32/64-bit floats");
+                 "pcodec filter supports only 8/16/32/64-bit integers without padding bits and "
+                 "IEEE 754 16/32/64-bit floats");
         return 0;
     }
     order = H5Tget_order(type_id);
