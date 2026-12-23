@@ -186,6 +186,9 @@ endif ()
 # add_subdirectory() (proposed upstream to LLNL/H5Z-ZFP), so point it at
 # our convention instead of relocating the installed file after the fact.
 set(H5Z_ZFP_PLUGIN_INSTALL_DIR ${H5ZFP_INSTALL_LIB_DIR})
+
+# H5Z-ZFP doesn't check FILTER_DECODE_ONLY; it has its own option.
+set(H5Z_ZFP_DECODE_ONLY ${DISABLE_H5ZFP_ENCODER})
 add_subdirectory(H5Z-ZFP/src)
 
 # Copy the plugin to the global plugins directory for testing
