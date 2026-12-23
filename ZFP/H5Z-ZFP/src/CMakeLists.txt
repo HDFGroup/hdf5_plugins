@@ -17,6 +17,9 @@ endif ()
 
 add_library(h5z_zfp_static STATIC ${h5z_zfp_lib_source})
 target_compile_definitions(h5z_zfp_static PRIVATE H5Z_ZFP_AS_LIB)
+if (H5Z_ZFP_DECODE_ONLY)
+  target_compile_definitions(h5z_zfp_static PRIVATE H5Z_ZFP_DECODE_ONLY)
+endif ()
 target_include_directories(h5z_zfp_static
   PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>"
@@ -46,6 +49,9 @@ set(h5z_zfp_plugin_source
   H5Zzfp.c)
 
 add_library(h5z_zfp_shared SHARED ${h5z_zfp_plugin_source})
+if (H5Z_ZFP_DECODE_ONLY)
+  target_compile_definitions(h5z_zfp_shared PRIVATE H5Z_ZFP_DECODE_ONLY)
+endif ()
 target_include_directories(h5z_zfp_shared
   PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>

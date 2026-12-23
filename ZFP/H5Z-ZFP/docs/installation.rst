@@ -127,6 +127,12 @@ By default, the shared plugin library is installed to ``<path-to-install>/plugin
 
     CC=<C-compiler> FC=<Fortran-compiler> cmake -DCMAKE_INSTALL_PREFIX=<path-to-install> -DH5Z_ZFP_PLUGIN_INSTALL_DIR=lib/plugin <src-dir>
 
+To build a filter that can read ZFP_ compressed data but not write it, set the ``H5Z_ZFP_DECODE_ONLY`` cmake variable to ``ON``. It is ``OFF`` by default. With such a filter, HDF5_ reports an error when a program tries to create a dataset that uses it...
+
+::
+
+    CC=<C-compiler> FC=<Fortran-compiler> cmake -DCMAKE_INSTALL_PREFIX=<path-to-install> -DH5Z_ZFP_DECODE_ONLY=ON <src-dir>
+
 ^^^^^^^^^^^^^
 Running Tests
 ^^^^^^^^^^^^^

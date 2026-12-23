@@ -22,6 +22,59 @@ if (_isMultiConfig)
 endif ()
 
 #------------------------------------------------------------------------------#
+# Decode-only plugin tests
+#------------------------------------------------------------------------------#
+if (H5Z_ZFP_DECODE_ONLY)
+  set(DECODE_ONLY_PLUGIN_PATH "${HDF5_PLUGIN_PATH}")
+else ()
+  # Build a decode-only plugin just for these tests
+  add_library(h5z_zfp_decode_only MODULE ${CMAKE_SOURCE_DIR}/src/H5Zzfp.c)
+  target_compile_definitions(h5z_zfp_decode_only PRIVATE H5Z_ZFP_DECODE_ONLY)
+  target_include_directories(h5z_zfp_decode_only PRIVATE ${CMAKE_SOURCE_DIR}/src ${HDF5_INCLUDE_DIRS})
+  target_link_libraries(h5z_zfp_decode_only PRIVATE zfp::zfp ${HDF5_LIBRARIES})
+  set(DECODE_ONLY_PLUGIN_PATH "${CMAKE_CURRENT_BINARY_DIR}/decode_only_plugin")
+  set_target_properties(h5z_zfp_decode_only PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${DECODE_ONLY_PLUGIN_PATH}
+    LIBRARY_OUTPUT_DIRECTORY ${DECODE_ONLY_PLUGIN_PATH})
+  if (_isMultiConfig)
+    set(DECODE_ONLY_PLUGIN_PATH "${DECODE_ONLY_PLUGIN_PATH}/${HDF_CFG_NAME}")
+  endif ()
+endif ()
+
+# Do not link h5z_zfp_shared here: its symbols could replace those of the
+# decode-only plugin.
+foreach (PROG write read)
+  add_executable(test_${PROG}_decode_only test_${PROG}.c)
+  target_compile_definitions(test_${PROG}_decode_only PRIVATE H5Z_ZFP_USE_PLUGIN ZFP_LIB_VERSION=0x${ZFP_LIB_VERSION})
+  target_include_directories(test_${PROG}_decode_only PRIVATE ${CMAKE_SOURCE_DIR}/src ${HDF5_INCLUDE_DIRS})
+  target_link_libraries(test_${PROG}_decode_only PRIVATE zfp::zfp ${HDF5_LIBRARIES})
+  if (NOT WIN32)
+    target_link_libraries(test_${PROG}_decode_only PRIVATE m)
+  endif ()
+endforeach ()
+
+add_test(NAME test-decode-only-read
+  COMMAND $<TARGET_FILE:test_read_decode_only> ifile=${CMAKE_CURRENT_SOURCE_DIR}/test_zfp_110050.h5 max_reldiff=0.025 ret=2)
+add_test(NAME test-decode-only-write
+  COMMAND $<TARGET_FILE:test_write_decode_only> zfpmode=1 rate=16 ofile=test_zfp-decode-only.h5)
+set_tests_properties(test-decode-only-write PROPERTIES
+  PASS_REGULAR_EXPRESSION "Filter present but encoding is disabled")
+foreach (PROG write read)
+  set_property(TEST test-decode-only-${PROG} APPEND PROPERTY
+    ENVIRONMENT "HDF5_PLUGIN_PATH=${DECODE_ONLY_PLUGIN_PATH}")
+  if (MSVC)
+    string(REPLACE ";" "\\;" ESCAPED_PATH "$ENV{PATH}")
+    set_property(TEST test-decode-only-${PROG} APPEND PROPERTY
+      ENVIRONMENT "PATH=${ESCAPED_PATH}\\;${HDF5_PLUGIN_PATH}")
+  endif ()
+endforeach ()
+
+# The remaining tests all need the encoder
+if (H5Z_ZFP_DECODE_ONLY)
+  return ()
+endif ()
+
+#------------------------------------------------------------------------------#
 # Plugin and library write & read tests (No check implemented)
 #------------------------------------------------------------------------------#
 add_executable(test_write_plugin test_write.c)

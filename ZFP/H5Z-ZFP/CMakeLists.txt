@@ -50,6 +50,7 @@ option(FORTRAN_INTERFACE "Enable the Fortran interface" ON)
 if (FORTRAN_INTERFACE)
   enable_language(Fortran)
 endif ()
+option(H5Z_ZFP_DECODE_ONLY "Build a filter that can read ZFP compressed data but not write it" OFF)
 #------------------------------------------------------------------------------#
 # Some boilerplate to setup nice output directories
 #------------------------------------------------------------------------------#

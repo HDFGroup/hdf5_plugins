@@ -101,7 +101,11 @@ const H5Z_class2_t H5Z_ZFP[1] = {{
 
     H5Z_CLASS_T_VERS,       /* H5Z_class_t version          */
     H5Z_FILTER_ZFP,         /* Filter id number             */
+#ifdef H5Z_ZFP_DECODE_ONLY
+    0,                      /* encoder_present flag         */
+#else
     1,                      /* encoder_present flag         */
+#endif
     1,                      /* decoder_present flag         */
     "H5Z-ZFP"               /* Filter name for debugging    */
     "-" H5Z_FILTER_ZFP_VERSION_STR
@@ -654,6 +658,10 @@ H5Z_filter_zfp(unsigned int flags, size_t cd_nelmts,
     }
     else /* compression */
     {
+#ifdef H5Z_ZFP_DECODE_ONLY
+        /* HDF5 checks encoder_present first, so this is not normally reached */
+        H5Z_ZFP_PUSH_AND_GOTO(H5E_PLINE, H5E_NOENCODER, 0, "filter built without compression support");
+#else
         size_t msize, zsize;
 
         /* Set up the ZFP field object */
@@ -699,6 +707,7 @@ H5Z_filter_zfp(unsigned int flags, size_t cd_nelmts,
         newbuf = 0;
         *buf_size = zsize;
         retval = zsize;
+#endif
     }
 
 done:
