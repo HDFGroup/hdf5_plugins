@@ -251,3 +251,30 @@ jobs:
         run: |
           cd "${{ runner.workspace }}/build"
           ctest . --output-on-failure --parallel 4 -C ${{ inputs.build_mode }}
+
+      # BITROUND is not listed because its packaged example has no reference
+      # files yet.
+      - name: Test the example project packaged with each plugin
+        run: |
+          failed=""
+          for plugin in BITGROOM BLOSC BLOSC2 BSHUF BZIP2 GRANULAR_BITROUND JPEG LZ4 LZF SZ3 ZFP ZSTD; do
+            echo "::group::${plugin}"
+            build="${{ runner.workspace }}/examples/${plugin}"
+            if ! { cmake -S "$GITHUB_WORKSPACE/${plugin}/config/cmake/binex" -B "$build" \
+                     -DCMAKE_BUILD_TYPE=${{ inputs.build_mode }} \
+                     -DHDF5_DIR=${{ github.workspace }}/hdf5_build/lib/cmake/hdf5 \
+                     -DHDF5_PACKAGE_NAME=hdf5 \
+                     -DUSE_SHARED_LIBS=ON \
+                     -DH5PL_BUILD_TESTING=ON \
+                     -DH5PL_BUILD_EXAMPLES=ON &&
+                   cmake --build "$build" &&
+                   HDF5_PLUGIN_PATH="${{ runner.workspace }}/build/plugins" \
+                     ctest --test-dir "$build" --no-tests=error --output-on-failure --timeout 120; }; then
+              failed="${failed} ${plugin}"
+            fi
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::Example project tests failed for:${failed}"
+            exit 1
+          fi
