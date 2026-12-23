@@ -66,6 +66,7 @@ Upon receiving a request with the above information, HDF Group will register the
 |`32033`   |<a href="#htj2k">HTJ2K</a>    | High-Throughput JPEG 2000 (HTJ2K) compression |
 |`32034`   |<a href="#phidelity-sci">Phidelity Sci</a>    | Error-bounded lossy and lossless compression of floating-point data |
 |`32035`   |<a href="#mans">MANS</a>    | Lossless compression of unsigned 16-bit and 32-bit integer data |
+|`32036`   |<a href="#pcodec">Pcodec</a>    | Lossless compression of integer and floating-point sequences |
 
 > [!NOTE]
 > Please contact the maintainer of a filter plugin for help with the plugin or its filter in the HDF5 library.
@@ -1096,3 +1097,72 @@ License: BSD 3-Clause, https://github.com/hpdps-group/MANS/blob/main/LICENSE.
 Haoxu Li<br/>
 Email: lihaoxu21 at mails dot ucas dot ac dot cn<br/>
 GitHub: [@LiHaoxu](https://github.com/LiHaoxu)
+
+---
+
+### Pcodec <a name="pcodec"></a>
+
+#### Filter Description
+
+Pcodec is a lossless codec for numerical sequences. This plugin compresses each chunk with pcodec. It supports 8, 16, 32 and 64-bit integers, signed and unsigned, and IEEE 754 16, 32 and 64-bit floating-point numbers, in little or big endian byte order. Integers with padding bits (a precision smaller than the element size) and floating-point types that are not standard IEEE 754 are not supported. The plugin can also reorder each chunk before compression so that the values along one chosen dimension are contiguous, for example each channel of a (time, channel) recording. The original order is restored on read.
+
+https://github.com/pcodec/pcodec
+
+#### Plugin ID `32036` Information
+
+The user can set up to three values (`cd_nelmts` is `0` to `3`). The plugin's `set_local` callback then stores `7` values plus one for each chunk dimension.
+
+User-set parameters (all optional):
+
+| `cd_values[]` | Description |
+|---|---|
+| `[0]` | Compression level, `0` to `12`. Default is `8`. |
+| `[1]` | Maximum number of elements in a pcodec page, up to `16777216`. Default is `0`, which means `262144`. |
+| `[2]` | Axis to compress along. `0` (default) compresses the chunk as stored, in C order. `k` > `0` makes chunk dimension `k-1` contiguous before compression. |
+
+Parameters added by `set_local`:
+
+| `cd_values[]` | Description |
+|---|---|
+| `[3]` | Revision of the filter format, currently `1`. |
+| `[4]` | Pcodec datatype code, from the table below. |
+| `[5]` | Byte order of the dataset: `0` = little endian, `1` = big endian. |
+| `[6]` | Chunk rank (number of chunk dimensions). |
+| `[7]` and following | Chunk dimension sizes, slowest-varying first, as many as the chunk rank. |
+
+Pcodec datatype codes for `cd_values[4]` (the `PCO_TYPE_*` constants in `cpcodec.h`):
+
+| Code | Datatype | Element size (bytes) |
+|---|---|---|
+| `1` | `uint32` | 4 |
+| `2` | `uint64` | 8 |
+| `3` | `int32` | 4 |
+| `4` | `int64` | 8 |
+| `5` | `float32` | 4 |
+| `6` | `float64` | 8 |
+| `7` | `uint16` | 2 |
+| `8` | `int16` | 2 |
+| `9` | `float16` | 2 |
+| `10` | `uint8` | 1 |
+| `11` | `int8` | 1 |
+
+Each chunk is stored as a [pcodec standalone file](https://github.com/pcodec/pcodec/blob/main/docs/format.md).
+
+Repository: https://github.com/HDFGroup/hdf5_plugins/tree/master/PCODEC
+
+License: Apache License 2.0, https://github.com/pcodec/pcodec/blob/main/LICENSE.
+
+##### `h5repack` Example
+
+* Default settings:
+
+        h5repack -f UD=32036,0,0 in.h5 out.h5
+
+* Level 8, default page size, compressed along the first dimension:
+
+        h5repack -f UD=32036,0,3,8,0,1 in.h5 out.h5
+
+##### Contact
+
+Ben Dichter<br/>
+GitHub: [@bendichter](https://github.com/bendichter)
