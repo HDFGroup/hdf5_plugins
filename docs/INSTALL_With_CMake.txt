@@ -651,7 +651,6 @@ H5PL_CPACK_ENABLE   "Enable the CPACK include and components"     ON
 ---------------- HDF5 Filter Build Options ----------------
 H5PL_BUILD_TESTING                  "Build <filter> Unit Testing"      ON
 H5PL_BUILD_EXAMPLES                 "Build <filter> Examples"          ON
-DISABLE_<filter>_ENCODER       "build the <filter> library without encoding"                 OFF
 
 ---------------- HDF5 Advanced Options ---------------------
 HDF_DISABLE_COMPILER_WARNINGS  "Disable compiler warnings"                                    OFF

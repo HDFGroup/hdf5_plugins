@@ -27,13 +27,13 @@ SET_HDF_BUILD_TYPE()
 
 # The decode-only build option was removed. Warn if a build still sets it, or a
 # per-plugin version of it, because the plugins now always include their encoders.
-get_cmake_property (_h5pl_cache_vars CACHE_VARIABLES)
-foreach (_var IN LISTS _h5pl_cache_vars)
+get_directory_property (_h5pl_vars VARIABLES)
+foreach (_var IN LISTS _h5pl_vars)
   if (_var MATCHES "^DISABLE_H5[A-Z0-9_]+_ENCODER$" AND ${_var})
     message (WARNING "${_var} is no longer supported and is ignored. The plugins are built with their encoders.")
   endif ()
 endforeach ()
-unset (_h5pl_cache_vars)
+unset (_h5pl_vars)
 
 set (H5PL_EXPORTED_TARGETS "")
 
