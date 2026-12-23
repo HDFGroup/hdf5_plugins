@@ -41,7 +41,7 @@ if (JPEG_AVAILABLE)
   set (dyn_examples ${dyn_examples} h5ex_d_jpeg)
 endif ()
 if (ZSTD_AVAILABLE)
-  set (extra_examples ${extra_examples} h5ex_d_zstd)
+  set (dyn_examples ${dyn_examples} h5ex_d_zstd)
 endif ()
 
 set (extra_examples)
@@ -148,6 +148,11 @@ if (H5PL_BUILD_TESTING)
     endif ()
     set (last_test "${testname}")
     if (HDF5_BUILD_TOOLS OR HDF5_PROVIDES_TOOLS)
+      # TEST_MASK_MOD masks the storage size, which depends on the compression library version
+      set (_mask_mod OFF)
+      if ("${ARGN}" STREQUAL "TEST_MASK_MOD")
+        set (_mask_mod ON)
+      endif ()
       if (NOT "${ARGN}" STREQUAL "FILTERALL")
         add_test (
             NAME H5DUMP-${testname}
@@ -159,6 +164,7 @@ if (H5PL_BUILD_TESTING)
                 -D "TEST_FILTER=PARAMS { ([0-9]) [-]?[0-9]+ ([0-9] [0-9] [0-9] [0-9] [0-9] [0-9]) }\n"
                 -D "TEST_FILTER_REPLACE=PARAMS { \\1 XXXX \\2 }\n"
                 -D "TEST_EXPECT=0"
+                -D "TEST_MASK_MOD=${_mask_mod}"
                 -D "TEST_REFERENCE=${testname}.ddl"
                 -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"
                 -D "TEST_ENV_VAR=HDF5_PLUGIN_PATH"
@@ -166,42 +172,22 @@ if (H5PL_BUILD_TESTING)
                 -P "${H5PL_RESOURCES_DIR}/runTest.cmake"
         )
       else ()
-        if (NOT "${ARGN}" STREQUAL "TEST_MASK_MOD")
-          add_test (
-              NAME H5DUMP-${testname}
-              COMMAND "${CMAKE_COMMAND}"
-                  -D "TEST_PROGRAM=${H5PL_HDF5_DUMP_EXECUTABLE}"
-                  -D "TEST_ARGS:STRING=--enable-error-stack;-p;${testname}.h5"
-                  -D "TEST_FOLDER=${PROJECT_BINARY_DIR}"
-                  -D "TEST_OUTPUT=${testname}.ddl.out"
-                  -D "TEST_FILTER:STRING=PARAMS {[ -0-9]*}"
-                  -D "TEST_FILTER_REPLACE:STRING=PARAMS { XXXX }"
-                  -D "TEST_EXPECT=0"
-                  -D "TEST_REFERENCE=${testname}.ddl"
-                  -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"
-                  -D "TEST_ENV_VAR=HDF5_PLUGIN_PATH"
-                  -D "TEST_ENV_VALUE=${_plugin_path}"
-                  -P "${H5PL_RESOURCES_DIR}/runTest.cmake"
-          )
-        else ()
-          add_test (
-              NAME H5DUMP-${testname}
-              COMMAND "${CMAKE_COMMAND}"
-                  -D "TEST_PROGRAM=${H5PL_HDF5_DUMP_EXECUTABLE}"
-                  -D "TEST_ARGS:STRING=--enable-error-stack;-p;${testname}.h5"
-                  -D "TEST_FOLDER=${PROJECT_BINARY_DIR}"
-                  -D "TEST_OUTPUT=${testname}.ddl.out"
-                  -D "TEST_FILTER:STRING=PARAMS {[ -0-9]*}"
-                  -D "TEST_FILTER_REPLACE:STRING=PARAMS { XXXX }"
-                  -D "TEST_EXPECT=0"
-                  -D "TEST_MASK_MOD=1"
-                  -D "TEST_REFERENCE=${testname}.ddl"
-                  -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"
-                  -D "TEST_ENV_VAR=HDF5_PLUGIN_PATH"
-                  -D "TEST_ENV_VALUE=${_plugin_path}"
-                  -P "${H5PL_RESOURCES_DIR}/runTest.cmake"
-          )
-        endif ()
+        add_test (
+            NAME H5DUMP-${testname}
+            COMMAND "${CMAKE_COMMAND}"
+                -D "TEST_PROGRAM=${H5PL_HDF5_DUMP_EXECUTABLE}"
+                -D "TEST_ARGS:STRING=--enable-error-stack;-p;${testname}.h5"
+                -D "TEST_FOLDER=${PROJECT_BINARY_DIR}"
+                -D "TEST_OUTPUT=${testname}.ddl.out"
+                -D "TEST_FILTER:STRING=PARAMS {[ -0-9]*}"
+                -D "TEST_FILTER_REPLACE:STRING=PARAMS { XXXX }"
+                -D "TEST_EXPECT=0"
+                -D "TEST_REFERENCE=${testname}.ddl"
+                -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"
+                -D "TEST_ENV_VAR=HDF5_PLUGIN_PATH"
+                -D "TEST_ENV_VALUE=${_plugin_path}"
+                -P "${H5PL_RESOURCES_DIR}/runTest.cmake"
+        )
       endif ()
       set_tests_properties (H5DUMP-${testname} PROPERTIES
           WORKING_DIRECTORY "${PROJECT_BINARY_DIR}"
@@ -335,7 +321,11 @@ if (H5PL_BUILD_TESTING)
   add_custom_target(example_files ALL COMMENT "Copying files needed by example tests" DEPENDS ${example_files_list})
 
   foreach (h5_file ${dyn_examples})
-    ADD_H5_TEST (${h5_file})
+    if ("${h5_file}" STREQUAL "h5ex_d_zstd")
+      ADD_H5_TEST (${h5_file} TEST_MASK_MOD)
+    else ()
+      ADD_H5_TEST (${h5_file})
+    endif ()
   endforeach ()
   if (SZ_AVAILABLE)
     ## special test compare
