@@ -5,13 +5,13 @@ GROUP "/" {
       DATASPACE  SIMPLE { ( 40, 20 ) / ( 40, 20 ) }
       STORAGE_LAYOUT {
          CHUNKED ( 40, 20 )
-         SIZE 804 (3.980:1 COMPRESSION)
+         SIZE XXX (2.XXXX:1 COMPRESSION)
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 307
+            FILTER_ID 32015
             COMMENT HDF5 zstd filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
-            PARAMS { 9 }
+            PARAMS { 5 }
          }
       }
       FILLVALUE {
@@ -27,13 +27,13 @@ GROUP "/" {
       DATASPACE  SIMPLE { ( 40, 20 ) / ( 40, 20 ) }
       STORAGE_LAYOUT {
          CHUNKED ( 40, 20 )
-         SIZE 804 (3.980:1 COMPRESSION)
+         SIZE XXX (2.XXXX:1 COMPRESSION)
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 307
+            FILTER_ID 32015
             COMMENT HDF5 zstd filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
-            PARAMS { 9 }
+            PARAMS { 5 }
          }
       }
       FILLVALUE {
@@ -49,13 +49,13 @@ GROUP "/" {
       DATASPACE  SIMPLE { ( 40, 20 ) / ( 40, 20 ) }
       STORAGE_LAYOUT {
          CHUNKED ( 40, 20 )
-         SIZE 804 (3.980:1 COMPRESSION)
+         SIZE XXX (2.XXXX:1 COMPRESSION)
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 307
+            FILTER_ID 32015
             COMMENT HDF5 zstd filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
-            PARAMS { 9 }
+            PARAMS { 5 }
          }
       }
       FILLVALUE {
@@ -71,13 +71,13 @@ GROUP "/" {
       DATASPACE  SIMPLE { ( 40, 20 ) / ( 40, 20 ) }
       STORAGE_LAYOUT {
          CHUNKED ( 40, 20 )
-         SIZE 804 (3.980:1 COMPRESSION)
+         SIZE XXX (2.XXXX:1 COMPRESSION)
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 307
+            FILTER_ID 32015
             COMMENT HDF5 zstd filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
-            PARAMS { 9 }
+            PARAMS { 5 }
          }
       }
       FILLVALUE {
@@ -93,13 +93,13 @@ GROUP "/" {
       DATASPACE  SIMPLE { ( 40, 20 ) / ( 40, H5S_UNLIMITED ) }
       STORAGE_LAYOUT {
          CHUNKED ( 20, 10 )
-         SIZE 1473 (2.172:1 COMPRESSION)
+         SIZE XXX (1.XXXX:1 COMPRESSION)
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 307
+            FILTER_ID 32015
             COMMENT HDF5 zstd filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
-            PARAMS { 9 }
+            PARAMS { 5 }
          }
       }
       FILLVALUE {
@@ -115,13 +115,13 @@ GROUP "/" {
       DATASPACE  SIMPLE { ( 40, 20 ) / ( 40, 20 ) }
       STORAGE_LAYOUT {
          CHUNKED ( 40, 20 )
-         SIZE 804 (3.980:1 COMPRESSION)
+         SIZE XXX (2.XXXX:1 COMPRESSION)
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 307
+            FILTER_ID 32015
             COMMENT HDF5 zstd filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
-            PARAMS { 9 }
+            PARAMS { 5 }
          }
       }
       FILLVALUE {
@@ -137,13 +137,13 @@ GROUP "/" {
       DATASPACE  SIMPLE { ( 40, 20 ) / ( 40, 20 ) }
       STORAGE_LAYOUT {
          CHUNKED ( 40, 20 )
-         SIZE 804 (3.980:1 COMPRESSION)
+         SIZE XXX (2.XXXX:1 COMPRESSION)
       }
       FILTERS {
          USER_DEFINED_FILTER {
-            FILTER_ID 307
+            FILTER_ID 32015
             COMMENT HDF5 zstd filter; see https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md
-            PARAMS { 9 }
+            PARAMS { 5 }
          }
       }
       FILLVALUE {

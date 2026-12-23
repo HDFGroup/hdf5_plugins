@@ -191,8 +191,8 @@ if (H5PL_BUILD_TESTING)
   ADD_H5_TEST (h5ex_d_lzf)
 
   if (NOT DISABLE_H5PL_ENCODER)
-    #UD LZ$
-    ADD_H5_UD_TEST (ud_convert 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32000,0,3,0,0,0 -l CHUNK=4x8)
+    #UD LZF: optional (1), because some chunks do not compress
+    ADD_H5_UD_TEST (ud_convert 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32000,1,3,0,0,0 -l CHUNK=4x8)
   endif ()
 
 endif ()
