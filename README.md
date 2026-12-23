@@ -1,43 +1,72 @@
-# Select HDF5 Filter Plugins Repository
+# H5Z-ZFP
 
-[![Daily Build](https://github.com/HDFGroup/hdf5_plugins/actions/workflows/daily-build.yml/badge.svg)](https://github.com/HDFGroup/hdf5_plugins/actions/workflows/daily-build.yml)
+A highly flexible floating point and integer
+compression plugin for the HDF5 library using ZFP compression.
 
-This repository contains a select number of registered HDF5® filter plugins for use in HDF Group's development and testing activities of the HDF5® library. The HDF Group is the developer, maintainer, and steward of the HDF5® software. Find more
-information about The HDF Group, the HDF5® Community, and other HDF5® software projects,
-tools, and services at [The HDF Group's website](https://www.hdfgroup.org/).
+[![Build Status](https://github.com/LLNL/H5Z-ZFP/actions/workflows/main.yml/badge.svg)](https://github.com/LLNL/H5Z-ZFP/actions/workflows/main.yml)
+[![Documentation Status](https://readthedocs.org/projects/h5z-zfp/badge/?version=latest)](http://h5z-zfp.readthedocs.io)
+[![codecov](https://codecov.io/gh/LLNL/H5Z-ZFP/branch/master/graph/badge.svg)](https://codecov.io/gh/LLNL/H5Z-ZFP)
 
-## Documentation
+For information about ZFP compression and the BSD-Licensed ZFP
+library, see...
 
-Official information about registered HDF5® filter plugins:
-https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md.
+- https://computing.llnl.gov/projects/zfp
+- https://github.com/LLNL/zfp
 
-Instructions about creating a filter plugin are in the HDF5® [documentation](https://support.hdfgroup.org/documentation/hdf5/latest/_h5_p_l__u_g.html#sec_filter_plugins). How filters fit in the library data I/O operations is described in the [Data Pipeline](https://support.hdfgroup.org/documentation/hdf5/latest/_h5_d__u_g.html#subsubsec_dataset_transfer_pipe) documentation.
+For information about HDF5 filter plugins, see...
 
-> [!NOTE]
-> See the [Building.txt](./Building.txt) file for installation instructions.
+- https://support.hdfgroup.org/HDF5/doc/Advanced/DynamicallyLoadedFilters
 
-For all HDF Group's software documentation go to:
-https://support.hdfgroup.org/documentation/index.html.
+This H5Z-ZFP plugin supports ZFP versions 0.5.0 and newer.
 
-## Forum and News
+This plugin uses the [*registered*](https://portal.hdfgroup.org/documentation/hdf5-docs/registered_filter_plugins.html)
+HDF5 plugin filter id 32013
 
-The [HDF Forum](https://forum.hdfgroup.org) is provided for public announcements and discussions of interest to the general HDF5® Community.
+The  HDF5  filter  plugin  code here is also part of the Silo library.
+However, we have made an  effort to also support  it as a  stand-alone
+package  due  to  the  likely  broad  appeal  and  utility  of the ZFP
+compression library.
 
-* [News and Announcements](https://forum.hdfgroup.org/c/news-and-announcements-from-the-hdf-group)
+This plugin supports all modes of the ZFP compression library, *rate*,
+*accuracy*, *precision*, *expert* and *reversible*. It supports 1, 2, 3 and
+4 dimensional datasets (for ZFP version 0.5.5 and newer) of single and double
+precision integer and floating point data. It can be applied to HDF5 datasets
+of more than 3 dimensions (or 4 dimensions for ZFP versions 0.5.5 and newer)
+as long as no more than 3 (or 4) dimensions of the HDF5 dataset *chunking* are
+of size greater than 1.
 
-* [HDF5® Topics](https://forum.hdfgroup.org/c/hdf5)
+## Building
 
-These forums are provided as an open and public service for searching and reading.
-Posting requires completing a simple registration and allows one to join in the
-conversation. Please read the [instructions](https://forum.hdfgroup.org/t/quickstart-guide-welcome-to-the-new-hdf-forum) pertaining to the Forum's use and configuration.
+This project uses CMake. An out-of-source build is required:
 
-## HDF5® Plugin Repository Snapshots and Releases
+```bash
+mkdir build && cd build
+cmake -DHDF5_ROOT=<path> -DZFP_ROOT=<path> ..
+make
+```
 
-Periodically development code snapshots are provided at https://github.com/HDFGroup/hdf5_plugins/releases/tag/snapshot.
+### CMake Options
 
-Source packages for current and previous releases are located at
-https://support.hdfgroup.org/releases/hdf5/index.html.
+- `-DBUILD_TESTING=ON` - Enable tests
+- `-DFORTRAN_INTERFACE=ON` - Enable Fortran interface (default: ON)
+- `-DCMAKE_INSTALL_PREFIX=<path>` - Installation prefix
 
-## Help and Support
+### Running Tests
 
-Information regarding Help Desk and Support services is available at https://help.hdfgroup.org.
+```bash
+mkdir build && cd build
+cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON ..
+make
+ctest -C Release --output-on-failure
+```
+
+### Building Documentation
+
+To build the HTML documentation locally (requires [Sphinx](https://www.sphinx-doc.org/) and the `sphinx_rtd_theme`):
+
+```bash
+pip install -r docs/requirements.txt
+mkdir build && cd build
+cmake ..
+cmake --build . --target docs
+```

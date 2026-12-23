@@ -1,11 +1,33 @@
-BLOSC/build*
-BZIP2/autom4te.cache
-BZIP2/bin/reconfigure.local
-BZIP2/bin/reconfigure.system
-BZIP2/build*
-BZIP2/buildat
-LZ4/autom4te.cache
-LZ4/bin/reconfigure.local
-LZ4/bin/reconfigure.system
-LZ4/build
-/CMakeUserPresets.*
+# Object files
+*.o
+*.ko
+*.obj
+*.elf
+
+# Precompiled Headers
+*.gch
+*.pch
+
+# Libraries
+*.lib
+*.a
+*.la
+*.lo
+
+# Shared objects (inc. Windows DLLs)
+*.dll
+*.so
+*.so.*
+*.dylib
+
+# Executables
+*.exe
+*.out
+*.app
+*.i*86
+*.x86_64
+*.hex
+
+# Debug files
+*.dSYM/
+*.su

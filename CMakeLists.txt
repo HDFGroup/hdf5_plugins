@@ -1,16 +1,11 @@
-#
-# Copyright by The HDF Group.
-# All rights reserved.
-#
-# This file is part of HDF5.  The full HDF5 copyright notice, including
-# terms governing use, modification, and redistribution, is contained in
-# the COPYING file, which can be found at the root of the source code
-# distribution tree, or in https://www.hdfgroup.org/licenses.
-# If you do not have access to either file, you may request a copy from
-# help@hdfgroup.org.
-#
-cmake_minimum_required(VERSION 3.18)
-project (H5PL C)
+cmake_minimum_required(VERSION 3.16)
+
+# Fail immediately if not using an out-of-source build
+if (CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
+  message(FATAL_ERROR
+    "In-source builds are not supported.  Please create a build directory "
+    "separate from the source directory")
+endif ()
 
 if (POLICY CMP0074)
   # find_package() uses <PackageName>_ROOT variables.
@@ -28,211 +23,117 @@ if (CMAKE_VERSION VERSION_GREATER_EQUAL "3.24.0")
     cmake_policy(SET CMP0135 NEW)
 endif()
 
-if (NOT DEFINED HDF5_PACKAGE_NAME)
-  set (HDF5_PACKAGE_NAME "hdf5")
-endif ()
+get_property(_isMultiConfig GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
 
-#-----------------------------------------------------------------------------
-# Basic H5PL stuff here
-#-----------------------------------------------------------------------------
-include (${H5PL_SOURCE_DIR}/config/cmake/HDFMacros.cmake)
-include (${H5PL_SOURCE_DIR}/config/cmake/HDFPluginMacros.cmake)
-include (${H5PL_SOURCE_DIR}/config/CacheURLs.cmake)
+#------------------------------------------------------------------------------#
+# Parse version number from H5Zzfp_version.h
+#------------------------------------------------------------------------------#
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/src/H5Zzfp_version.h" H5Z_ZFP_H REGEX "^\#define H5Z_FILTER_ZFP_VERSION_MAJOR")
+string(REGEX REPLACE "^.*MAJOR " "" H5Z_ZFP_VERSION_MAJOR "${H5Z_ZFP_H}")
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/src/H5Zzfp_version.h" H5Z_ZFP_H REGEX "^\#define H5Z_FILTER_ZFP_VERSION_MINOR")
+string(REGEX REPLACE "^.*MINOR " "" H5Z_ZFP_VERSION_MINOR "${H5Z_ZFP_H}")
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/src/H5Zzfp_version.h" H5Z_ZFP_H REGEX "^\#define H5Z_FILTER_ZFP_VERSION_PATCH")
+string(REGEX REPLACE "^.*PATCH " "" H5Z_ZFP_VERSION_PATCH "${H5Z_ZFP_H}")
+set(H5Z_ZFP_VERSION "${H5Z_ZFP_VERSION_MAJOR}.${H5Z_ZFP_VERSION_MINOR}.${H5Z_ZFP_VERSION_PATCH}")
 
+project(H5Z_ZFP VERSION ${H5Z_ZFP_VERSION} LANGUAGES C)
+
+# setup common output folders
+include (cmake/HDFMacros.cmake)
 SET_HDF_BUILD_TYPE()
+DEFAULT_FOLDERS()
 
-set (H5PL_EXPORTED_TARGETS "")
-
-if (NOT DEFINED PL_PACKAGE_NAME)
-  set (PL_PACKAGE_NAME "h5pl")
+#------------------------------------------------------------------------------#
+# Compile options.
+#------------------------------------------------------------------------------#
+option(FORTRAN_INTERFACE "Enable the Fortran interface" ON)
+if (FORTRAN_INTERFACE)
+  enable_language(Fortran)
 endif ()
-BASIC_SETTINGS (${PL_PACKAGE_NAME})
+option(H5Z_ZFP_DECODE_ONLY "Build a filter that can read ZFP compressed data but not write it" OFF)
+#------------------------------------------------------------------------------#
+# Some boilerplate to setup nice output directories
+#------------------------------------------------------------------------------#
+set(CMAKE_INSTALL_BINDIR bin)
+set(CMAKE_INSTALL_LIBDIR lib)
+set(CMAKE_INSTALL_INCLUDEDIR include)
+set(CMAKE_INSTALL_CMAKEDIR lib/cmake/h5z_zfp)
+set(H5Z_ZFP_PLUGIN_INSTALL_DIR "plugin" CACHE STRING
+  "Install destination for the shared plugin library, relative to CMAKE_INSTALL_PREFIX (or absolute)")
 
-if (NOT H5PL_VERS_MAJOR)
-  set (H5PL_VERS_MAJOR "2")
-endif ()
-if (NOT H5PL_VERS_MINOR)
-  set (H5PL_VERS_MINOR "2")
-endif ()
-if (NOT H5PL_VERS_RELEASE)
-  set (H5PL_VERS_RELEASE "0")
-endif ()
-set (H5PL_OVERRIDE_VERSION "${H5PL_VERS_MAJOR}.${H5PL_VERS_MINOR}.${H5PL_VERS_RELEASE}")
-
-set (H5PL_SOVERS_MAJOR 1)
-set (H5PL_SOVERS_MINOR 0)
-set (H5PL_SOVERS_INTERFACE 4)
-set (H5PL_SOVERS_RELEASE 0)
-math (EXPR H5PL_SOVERS_MAJOR ${H5PL_SOVERS_INTERFACE}-${H5PL_SOVERS_RELEASE})
-
-set (H5PL_PACKAGE_VERSION "${H5PL_VERS_MAJOR}.${H5PL_VERS_MINOR}.${H5PL_VERS_RELEASE}")
-set (H5PL_PACKAGE_VERSION_STRING "${H5PL_PACKAGE_VERSION}")
-set (H5PL_PACKAGE_VERSION_MAJOR "${H5PL_VERS_MAJOR}")
-set (H5PL_PACKAGE_VERSION_MINOR "${H5PL_VERS_MINOR}")
-set (H5PL_PACKAGE_STRING "${H5PL_PACKAGE_NAME}")
-set (H5PL_PACKAGE_TARNAME "${H5PL_PACKAGE_NAME}${HDF_PACKAGE_EXT}")
-set (H5PL_PACKAGE_URL "http://www.hdfgroup.org")
-set (H5PL_PACKAGE_BUGREPORT "help@hdfgroup.org")
-
-#-----------------------------------------------------------------------------
-# Include some macros for reusable code
-#-----------------------------------------------------------------------------
-include (${H5PL_RESOURCES_DIR}/H5PLMacros.cmake)
-
-#-----------------------------------------------------------------------------
-# HDF5 support
-#-----------------------------------------------------------------------------
-HDF5_SUPPORT (TRUE)
-message (STATUS "HDF5 link libs: ${H5PL_LINK_LIBS}")
-
-#-----------------------------------------------------------------------------
-# External plugin targets for the H5PL super project.
-#-----------------------------------------------------------------------------
-include (ExternalProject)
-set (H5PL_ALLOW_EXTERNAL_SUPPORT "NO" CACHE STRING "Allow External Library Building (NO GIT TGZ)")
-set_property (CACHE H5PL_ALLOW_EXTERNAL_SUPPORT PROPERTY STRINGS NO GIT TGZ)
-
-# Bitgroom filter
-FILTER_OPTION (BITGROOM)
-
-# Granular Bitround filter
-FILTER_OPTION (GRANULAR_BITROUND)
-
-# Bitround filter
-FILTER_OPTION (BITROUND)
-
-# Bitshuffle filter
-FILTER_OPTION (BSHUF)
-
-# BLOSC filter
-if (WIN32)
-  if (NOT CMAKE_C_COMPILER_ID MATCHES "[Cc]lang" AND MSVC_VERSION GREATER 1600)
-    FILTER_OPTION (BLOSC)
-  else ()
-    set (ENABLE_BLOSC OFF CACHE BOOL "" FORCE)
-  endif ()
-elseif (APPLE)
-  if (NOT CMAKE_C_COMPILER_ID MATCHES "Intel")
-    FILTER_OPTION (BLOSC)
-  elseif (CMAKE_C_COMPILER_ID MATCHES "Intel[Ll][Ll][Vv][Mm]")
-    FILTER_OPTION (BLOSC)
-  else ()
-    set (ENABLE_BLOSC OFF CACHE BOOL "" FORCE)
-  endif ()
-else ()
-  FILTER_OPTION (BLOSC)
+#------------------------------------------------------------------------------#
+# Required packages
+#------------------------------------------------------------------------------#
+# Find HDF5, relies on HDF5_DIR or HDF5_ROOT being set in environment.
+HDF5_SUPPORT ()
+if (NOT HDF5_FOUND)
+  message (FATAL_ERROR "HDF5 is Required for h5z_zfp")
 endif ()
 
-# BLOSC2 filter
-if (WIN32)
-  if (NOT CMAKE_C_COMPILER_ID MATCHES "Intel[Ll][Ll][Vv][Mm]")
-    if (NOT CMAKE_C_COMPILER_ID MATCHES "[Cc]lang" AND MSVC_VERSION GREATER 1600)
-      FILTER_OPTION (BLOSC2)
-    else ()
-      set (ENABLE_BLOSC2 OFF CACHE BOOL "" FORCE)
-    endif ()
-  else ()
-    set (ENABLE_BLOSC2 OFF CACHE BOOL "" FORCE)
-  endif ()
-elseif (APPLE)
-  #if (CMAKE_C_COMPILER_ID MATCHES "Intel[Ll][Ll][Vv][Mm]")
-  #  FILTER_OPTION (BLOSC2)
-  #else
-  if (NOT CMAKE_C_COMPILER_ID MATCHES "Intel")
-      FILTER_OPTION (BLOSC2)
-  else ()
-    set (ENABLE_BLOSC2 OFF CACHE BOOL "" FORCE)
-  endif ()
-else ()
-  FILTER_OPTION (BLOSC2)
+# Find MPI depending on if HDF5 needs MPI.
+if ((HDF5_IS_PARALLEL OR HDF5_ENABLE_PARALLEL) AND ("${HDF5_VERSION}" VERSION_EQUAL "1.14.0"))
+  find_package(MPI REQUIRED COMPONENTS C)
+endif()
+
+# Find ZFP, relies on ZFP_DIR or ZFP_ROOT being set in environment.
+# Try CMake config mode first (for CMake-built ZFP), then fall back to
+# FindZFP.cmake module (for Makefile-built ZFP).
+find_package(ZFP QUIET CONFIG)
+if (NOT ZFP_FOUND)
+  list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
+  find_package(ZFP REQUIRED)
+endif ()
+if (NOT ZFP_FOUND)
+  message (FATAL_ERROR "ZFP is Required for h5z_zfp")
 endif ()
 
-# BZIP2 filter
-if (NOT MINGW)
-  FILTER_OPTION (BZIP2)
-else ()
-  set (ENABLE_BZIP2 OFF CACHE BOOL "" FORCE)
-endif ()
-
-# JPEG filter
-if (NOT WIN32)
-  FILTER_OPTION (JPEG)
-else ()
-  set (ENABLE_JPEG OFF CACHE BOOL "" FORCE)
-endif ()
-
-# LZ4 filter
-if (NOT MINGW)
-  if (WIN32)
-    if (NOT CMAKE_C_COMPILER_ID MATCHES "Intel[Ll][Ll][Vv][Mm]")
-      if (MSVC_VERSION GREATER_EQUAL 1930 AND NOT CMAKE_C_COMPILER_ID MATCHES "[Cc]lang")
-        FILTER_OPTION (LZ4)
-      else ()
-        set (ENABLE_LZ4 OFF CACHE BOOL "" FORCE)
-      endif ()
-    else ()
-      set (ENABLE_LZ4 OFF CACHE BOOL "" FORCE)
-    endif ()
-  else ()
-    FILTER_OPTION (LZ4)
-  endif ()
-else ()
-  set (ENABLE_LZ4 OFF CACHE BOOL "" FORCE)
-endif ()
-
-# LZF filter
-if (NOT MINGW AND NOT H5PL_ALLOW_EXTERNAL_SUPPORT MATCHES "GIT")
-  FILTER_OPTION (LZF)
-else ()
-  set (ENABLE_LZF OFF CACHE BOOL "" FORCE)
-endif ()
-
-# ZFP filter
-if (WIN32)
-  if (NOT CMAKE_C_COMPILER_ID MATCHES "Intel")
-    FILTER_OPTION (ZFP)
-  else ()
-    set (ENABLE_ZFP OFF CACHE BOOL "" FORCE)
-  endif ()
-else ()
-  FILTER_OPTION (ZFP)
-endif ()
-
-# ZSTD filter
-if (WIN32)
-    FILTER_OPTION (ZSTD)
-elseif (APPLE)
-  if (NOT CMAKE_C_COMPILER_ID MATCHES "Intel")
-    FILTER_OPTION (ZSTD)
-  else ()
-    set (ENABLE_ZSTD OFF CACHE BOOL "" FORCE)
-  endif ()
-else ()
-  FILTER_OPTION (ZSTD)
-endif ()
+#------------------------------------------------------------------------------#
+# Add source
+#------------------------------------------------------------------------------#
+add_subdirectory(${CMAKE_SOURCE_DIR}/src)
 
 #-----------------------------------------------------------------------------
 # Dashboard and Testing Settings
 #-----------------------------------------------------------------------------
-option (H5PL_BUILD_TESTING "Build h5pl Unit Testing" OFF)
-if (H5PL_BUILD_TESTING)
+option (BUILD_TESTING "Build h5z-zfp Unit Testing" OFF)
+if (BUILD_TESTING)
   set (DART_TESTING_TIMEOUT 1200 CACHE STRING
        "Timeout in seconds for each test (default 1200=20minutes)")
   enable_testing ()
   include (CTest)
-  include (${PROJECT_SOURCE_DIR}/CTestConfig.cmake)
-  configure_file (${${PLUGIN_PACKAGE_NAME}_RESOURCES_DIR}/CTestCustom.cmake ${PROJECT_BINARY_DIR}/CTestCustom.ctest @ONLY)
+
+  add_subdirectory(${CMAKE_SOURCE_DIR}/test)
 endif ()
 
-#-----------------------------------------------------------------------------
-# Community Filters
-#-----------------------------------------------------------------------------
-option (H5PL_COMMUNITY "Enable building community filters" OFF)
-add_subdirectory (community)
+#------------------------------------------------------------------------------#
+# Documentation
+#------------------------------------------------------------------------------#
+find_package(Sphinx QUIET)
+if (NOT Sphinx_FOUND)
+  find_program(SPHINX_EXECUTABLE NAMES sphinx-build
+    DOC "Path to sphinx-build executable")
+endif ()
+if (SPHINX_EXECUTABLE)
+  set(SPHINX_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/docs)
+  set(SPHINX_BUILD ${CMAKE_CURRENT_BINARY_DIR}/docs)
+  add_custom_target(docs
+    COMMAND ${SPHINX_EXECUTABLE} -b html ${SPHINX_SOURCE} ${SPHINX_BUILD}
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    COMMENT "Generating HTML documentation with Sphinx"
+    VERBATIM)
+endif ()
 
-#-----------------------------------------------------------------------------
-# Add file(s) to CMake Install
-#-----------------------------------------------------------------------------
-option (H5PL_CPACK_ENABLE "Enable the CPACK include and components" ON)
-INSTALL_SUPPORT (H5PL)
-
+#------------------------------------------------------------------------------#
+# Packaging
+#------------------------------------------------------------------------------#
+# Install h5z_zfp-config.cmake and h5z_zfp-config-version.cmake
+set(H5Z_ZFP_CONFIG_IN  ${CMAKE_CURRENT_SOURCE_DIR}/cmake/h5z_zfp-config.cmake.in)
+set(H5Z_ZFP_CONFIG_OUT ${CMAKE_CURRENT_BINARY_DIR}/cmake/h5z_zfp-config.cmake)
+configure_file(${H5Z_ZFP_CONFIG_IN} ${H5Z_ZFP_CONFIG_OUT} @ONLY)
+set(H5Z_ZFP_CONFIG_VERSION_IN  ${CMAKE_CURRENT_SOURCE_DIR}/cmake/h5z_zfp-config-version.cmake.in)
+set(H5Z_ZFP_CONFIG_VERSION_OUT ${CMAKE_CURRENT_BINARY_DIR}/cmake/h5z_zfp-config-version.cmake)
+configure_file(${H5Z_ZFP_CONFIG_VERSION_IN} ${H5Z_ZFP_CONFIG_VERSION_OUT} @ONLY)
+install(FILES ${H5Z_ZFP_CONFIG_OUT}
+        DESTINATION ${CMAKE_INSTALL_CMAKEDIR})
+install(FILES ${H5Z_ZFP_CONFIG_VERSION_OUT}
+        DESTINATION ${CMAKE_INSTALL_CMAKEDIR})
