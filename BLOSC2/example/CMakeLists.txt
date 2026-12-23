@@ -53,50 +53,21 @@ if (H5PL_BUILD_TESTING)
     else ()
       set (TESTLIBDIR "${HDF5_LIBRARY_PATH}")
     endif ()
-    if (DISABLE_H5BLOSC2_ENCODER)
-      add_test (
-          NAME ${testname}-ERR
-          COMMAND "${CMAKE_COMMAND}"
-              -D "TEST_PROGRAM=$<TARGET_FILE:${testname}>"
-              -D "TEST_ARGS:STRING=${ARGN}"
-              -D "TEST_FOLDER=${PROJECT_BINARY_DIR}"
-              -D "TEST_EXPECT=1"
-              -D "TEST_MASK_ERROR=true"
-              -D "TEST_OUTPUT=${testname}.out"
-              -D "TEST_REFERENCE=${testname}.tst"
-              -D "TEST_SKIP_COMPARE=1"
-              -D "TEST_ERRREF=1"
-              -D "GREP_ERRREF=Filter present but encoding disabled"
-              -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"
-              -D "TEST_ENV_VAR=HDF5_PLUGIN_PATH"
-              -D "TEST_ENV_VALUE=${CMAKE_BINARY_DIR}/plugins"
-              -P "${H5BLOSC2_RESOURCES_DIR}/runTest.cmake"
-      )
-      set_tests_properties (${testname}-ERR PROPERTIES DEPENDS ${testname}-clearall)
-      add_test (
-          NAME ${testname}
-          COMMAND "${CMAKE_COMMAND}"
-              -E copy_if_different
-              "${PROJECT_SOURCE_DIR}/testfiles/${testname}.h5" "${PROJECT_BINARY_DIR}/${testname}.h5"
-      )
-      set_tests_properties (${testname} PROPERTIES DEPENDS ${testname}-ERR)
-    else ()
-      add_test (
-          NAME ${testname}
-          COMMAND "${CMAKE_COMMAND}"
-              -D "TEST_PROGRAM=$<TARGET_FILE:${testname}>"
-              -D "TEST_ARGS:STRING=${ARGN}"
-              -D "TEST_FOLDER=${PROJECT_BINARY_DIR}"
-              -D "TEST_EXPECT=0"
-              -D "TEST_OUTPUT=${testname}.out"
-              -D "TEST_REFERENCE=${testname}.tst"
-              -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"
-              -D "TEST_ENV_VAR=HDF5_PLUGIN_PATH"
-              -D "TEST_ENV_VALUE=${CMAKE_BINARY_DIR}/plugins"
-              -P "${H5BLOSC2_RESOURCES_DIR}/runTest.cmake"
-      )
-      set_tests_properties (${testname} PROPERTIES DEPENDS ${testname}-clearall)
-    endif ()
+    add_test (
+        NAME ${testname}
+        COMMAND "${CMAKE_COMMAND}"
+            -D "TEST_PROGRAM=$<TARGET_FILE:${testname}>"
+            -D "TEST_ARGS:STRING=${ARGN}"
+            -D "TEST_FOLDER=${PROJECT_BINARY_DIR}"
+            -D "TEST_EXPECT=0"
+            -D "TEST_OUTPUT=${testname}.out"
+            -D "TEST_REFERENCE=${testname}.tst"
+            -D "TEST_LIBRARY_DIRECTORY=${TESTLIBDIR}"
+            -D "TEST_ENV_VAR=HDF5_PLUGIN_PATH"
+            -D "TEST_ENV_VALUE=${CMAKE_BINARY_DIR}/plugins"
+            -P "${H5BLOSC2_RESOURCES_DIR}/runTest.cmake"
+    )
+    set_tests_properties (${testname} PROPERTIES DEPENDS ${testname}-clearall)
     set (last_test "${testname}")
     if (HDF5_BUILD_TOOLS OR HDF5_PROVIDES_TOOLS)
       add_test (
@@ -212,20 +183,18 @@ if (H5PL_BUILD_TESTING)
 
   ADD_H5_TEST (h5ex_d_blosc2)
 
-  if (NOT DISABLE_H5BLOSC2_ENCODER)
-    # ...UD BLOSC2
-    ADD_H5_UD_TEST (ud_convert 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32026,0,0)
-    # ...BLOSC2_BLOSC2LZ
-    ADD_H5_UD_TEST (ud_convert_lz 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32026,0,7,0,0,0,0,5,1,0)
-    # ...BLOSC2_LZ4
-    ADD_H5_UD_TEST (ud_convert_lz4 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32026,0,7,0,0,0,0,5,1,1)
-    # ...BLOSC2_LZ4HC
-    ADD_H5_UD_TEST (ud_convert_lz4hc 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32026,0,7,0,0,0,0,5,1,2)
-    # ...BLOSC2_SNAPPY
-    # ADD_H5_UD_TEST (ud_convert_snappy 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32026,0,7,0,0,0,0,0,0,3)
-    # ...BLOSC2_ZLIB
-    ADD_H5_UD_TEST (ud_convert_zlib 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32026,0,7,0,0,0,0,5,1,4)
-    # ...BLOSC2_ZSTD
-    ADD_H5_UD_TEST (ud_convert_zstd 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32026,0,7,0,0,0,0,5,1,5)
-  endif ()
+  # ...UD BLOSC2
+  ADD_H5_UD_TEST (ud_convert 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32026,0,0)
+  # ...BLOSC2_BLOSC2LZ
+  ADD_H5_UD_TEST (ud_convert_lz 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32026,0,7,0,0,0,0,5,1,0)
+  # ...BLOSC2_LZ4
+  ADD_H5_UD_TEST (ud_convert_lz4 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32026,0,7,0,0,0,0,5,1,1)
+  # ...BLOSC2_LZ4HC
+  ADD_H5_UD_TEST (ud_convert_lz4hc 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32026,0,7,0,0,0,0,5,1,2)
+  # ...BLOSC2_SNAPPY
+  # ADD_H5_UD_TEST (ud_convert_snappy 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32026,0,7,0,0,0,0,0,0,3)
+  # ...BLOSC2_ZLIB
+  ADD_H5_UD_TEST (ud_convert_zlib 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32026,0,7,0,0,0,0,5,1,4)
+  # ...BLOSC2_ZSTD
+  ADD_H5_UD_TEST (ud_convert_zstd 0 h5repack_layout.h5 --enable-error-stack -v -f UD=32026,0,7,0,0,0,0,5,1,5)
 endif ()

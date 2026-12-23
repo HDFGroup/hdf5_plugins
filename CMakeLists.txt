@@ -25,6 +25,16 @@ include (${H5PL_SOURCE_DIR}/config/CacheURLs.cmake)
 
 SET_HDF_BUILD_TYPE()
 
+# The decode-only build option was removed. Warn if a build still sets it, or a
+# per-plugin version of it, because the plugins now always include their encoders.
+get_cmake_property (_h5pl_cache_vars CACHE_VARIABLES)
+foreach (_var IN LISTS _h5pl_cache_vars)
+  if (_var MATCHES "^DISABLE_H5[A-Z0-9_]+_ENCODER$" AND ${_var})
+    message (WARNING "${_var} is no longer supported and is ignored. The plugins are built with their encoders.")
+  endif ()
+endforeach ()
+unset (_h5pl_cache_vars)
+
 set (H5PL_EXPORTED_TARGETS "")
 
 if (NOT DEFINED PL_PACKAGE_NAME)
@@ -172,8 +182,7 @@ else ()
 endif ()
 
 # SZ3 filter
-#   SZ3 has no decode-only build
-if (NOT MINGW AND NOT DISABLE_H5PL_ENCODER)
+if (NOT MINGW)
   FILTER_OPTION (SZ3)
 else ()
   set (ENABLE_SZ3 OFF CACHE BOOL "" FORCE)

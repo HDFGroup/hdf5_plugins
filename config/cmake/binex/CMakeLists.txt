@@ -110,8 +110,7 @@ if (NOT MINGW AND NOT H5PL_ALLOW_EXTERNAL_SUPPORT MATCHES "GIT")
 endif ()
 
 # SZ3 filter
-#   SZ3 has no decode-only build
-if (NOT MINGW AND NOT DISABLE_H5PL_ENCODER)
+if (NOT MINGW)
   set (SZ3_AVAILABLE 1)
 endif ()
 

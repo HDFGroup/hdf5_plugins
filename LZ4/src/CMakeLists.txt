@@ -34,9 +34,6 @@ set (H5LZ4_SRCS
 )
 
 add_library (${H5LZ4_LIB_TARGET} MODULE ${H5LZ4_SRCS})
-if (DISABLE_H5LZ4_ENCODER)
-  set_target_properties(${H5LZ4_LIB_TARGET} PROPERTIES COMPILE_DEFINITIONS "FILTER_DECODE_ONLY")
-endif ()
 target_include_directories(${H5LZ4_LIB_TARGET} PRIVATE ${H5LZ4_INCLUDE_DIRS})
 target_link_libraries (${H5LZ4_LIB_TARGET} PRIVATE ${H5PL_LINK_LIBS})
   if (WIN32)

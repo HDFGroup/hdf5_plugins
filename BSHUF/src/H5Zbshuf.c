@@ -100,11 +100,7 @@ herr_t        H5Z_bshuf_set_local(hid_t dcpl, hid_t type, hid_t space);
 const H5Z_class2_t H5Z_BSHUF[1] = {{
     H5Z_CLASS_T_VERS,               /**< H5Z_class_t version          */
     (H5Z_filter_t)(BSHUF_H5FILTER), /**< Filter id number             */
-#ifdef FILTER_DECODE_ONLY
-    0, /**< encoder_present flag (false is not available) */
-#else
     1, /**< encoder_present flag (set to true) */
-#endif
     1,                                                          /**< decoder_present flag         */
     "bitshuffle; see https://github.com/kiyo-masui/bitshuffle", /**< Filter name for debugging    */
     NULL,                                                       /**< The "can apply" callback     */

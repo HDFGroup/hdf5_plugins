@@ -33,11 +33,7 @@ static size_t H5Z_filter_zstd(unsigned int flags, size_t cd_nelmts, const unsign
 const H5Z_class3_t H5Z_ZSTD[1] = {{
     H5Z_CLASS_T_VERS_3,            /* H5Z_class_t version */
     (H5Z_filter_t)H5Z_FILTER_ZSTD, /* Filter id number             */
-#ifdef FILTER_DECODE_ONLY
-    0, /* encoder_present flag (false is not available) */
-#else
     1, /* encoder_present flag (set to true) */
-#endif
     1, /* decoder_present flag (set to true) */
     "HDF5 zstd filter; see "
     "https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md",
@@ -52,11 +48,7 @@ const H5Z_class3_t H5Z_ZSTD[1] = {{
 const H5Z_class2_t H5Z_ZSTD[1] = {{
     H5Z_CLASS_T_VERS,              /* H5Z_class_t version */
     (H5Z_filter_t)H5Z_FILTER_ZSTD, /* Filter id number             */
-#ifdef FILTER_DECODE_ONLY
-    0, /* encoder_present flag (false is not available) */
-#else
     1, /* encoder_present flag (set to true) */
-#endif
     1, /* decoder_present flag (set to true) */
     "HDF5 zstd filter; see "
     "https://github.com/HDFGroup/hdf5_plugins/blob/master/docs/RegisteredFilterPlugins.md",
