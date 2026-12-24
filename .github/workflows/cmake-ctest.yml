@@ -633,7 +633,6 @@ jobs:
           /usr/bin/xcrun stapler staple ${{ runner.workspace }}/hdf5_plugins/build/${{ inputs.preset_name }}-macos-Clang/*.dmg
         if: ${{ needs.check-secret.outputs.sign-state == 'exists' }}
         shell: bash
-        continue-on-error: true
 
       - name: Publish binary (MacOS_latest)
         id: publish-ctest-binary
