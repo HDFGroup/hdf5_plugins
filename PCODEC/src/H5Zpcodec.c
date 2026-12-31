@@ -323,12 +323,32 @@ byteswap_inplace(void *data, size_t n, size_t elsize)
 /* Treat src as `outer` slabs of rows x cols elements and write each slab
  * transposed (cols x rows) to dst. Moving chunk dimension k to the end is
  * this with outer = product of dims before k, rows = dims[k] and cols =
- * product of dims after k; the inverse swaps rows and cols. */
-#define PCODEC_TILE 32
-#define PCODEC_TRANSPOSE_T(T)                                                                                \
-    do {                                                                                                     \
-        const T *s = (const T *)src;                                                                         \
-        T       *d = (T *)dst;                                                                               \
+ * product of dims after k; the inverse swaps rows and cols.
+ *
+ * When the destination row stride (rows * sizeof(T)) is a multiple of 2 KiB,
+ * direct strided writes collide on the same L1D cache sets and can drop
+ * 5-8x on power-of-2 shapes such as (4096, 64) or (8192, 64). Stage those
+ * shapes through a padded 16x17 stack tile (~2.1 KiB max) in a separate
+ * helper so the direct path keeps its tight register allocation and avoids
+ * doubling L1 traffic on non-aliasing shapes (e.g. (32, 190, 228) float64
+ * with axis=1). Callers always pass disjoint src/dst buffers. */
+#if defined(_MSC_VER)
+#define PCODEC_RESTRICT __restrict
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 199901L
+#define PCODEC_RESTRICT restrict
+#else
+#define PCODEC_RESTRICT
+#endif
+
+#define PCODEC_TILE        32
+#define PCODEC_ALIAS_TILE  16
+#define PCODEC_ALIAS_BYTES 2048
+
+#define PCODEC_DEFINE_TRANSPOSE(T, SUFFIX)                                                                   \
+    static void transpose_direct_##SUFFIX(const T *PCODEC_RESTRICT s, T *PCODEC_RESTRICT d, size_t outer,    \
+                                          size_t rows, size_t cols)                                          \
+    {                                                                                                        \
+        size_t o, r0, c0, r, c;                                                                              \
         for (o = 0; o < outer; o++, s += rows * cols, d += rows * cols)                                      \
             for (r0 = 0; r0 < rows; r0 += PCODEC_TILE)                                                       \
                 for (c0 = 0; c0 < cols; c0 += PCODEC_TILE) {                                                 \
@@ -338,29 +358,67 @@ byteswap_inplace(void *data, size_t n, size_t elsize)
                         for (c = c0; c < c1; c++)                                                            \
                             d[c * rows + r] = s[r * cols + c];                                               \
                 }                                                                                            \
-    } while (0)
+    }                                                                                                        \
+    static void transpose_tiled_##SUFFIX(const T *PCODEC_RESTRICT s, T *PCODEC_RESTRICT d, size_t outer,     \
+                                         size_t rows, size_t cols)                                           \
+    {                                                                                                        \
+        T      tile[PCODEC_ALIAS_TILE][PCODEC_ALIAS_TILE + 1];                                               \
+        size_t o, r0, c0, r, c;                                                                              \
+        for (o = 0; o < outer; o++, s += rows * cols, d += rows * cols)                                      \
+            for (c0 = 0; c0 < cols; c0 += PCODEC_ALIAS_TILE) {                                               \
+                size_t nc = c0 + PCODEC_ALIAS_TILE <= cols ? PCODEC_ALIAS_TILE : cols - c0;                  \
+                for (r0 = 0; r0 < rows; r0 += PCODEC_ALIAS_TILE) {                                           \
+                    size_t nr = r0 + PCODEC_ALIAS_TILE <= rows ? PCODEC_ALIAS_TILE : rows - r0;              \
+                    for (r = 0; r < nr; r++) {                                                               \
+                        const T *sr = s + (r0 + r) * cols + c0;                                              \
+                        for (c = 0; c < nc; c++)                                                             \
+                            tile[c][r] = sr[c];                                                              \
+                    }                                                                                        \
+                    for (c = 0; c < nc; c++)                                                                 \
+                        memcpy(d + (c0 + c) * rows + r0, tile[c], nr * sizeof(T));                           \
+                }                                                                                            \
+            }                                                                                                \
+    }
+
+PCODEC_DEFINE_TRANSPOSE(uint8_t, u8)
+PCODEC_DEFINE_TRANSPOSE(uint16_t, u16)
+PCODEC_DEFINE_TRANSPOSE(uint32_t, u32)
+PCODEC_DEFINE_TRANSPOSE(uint64_t, u64)
 
 static void
 transpose_slabs(const void *src, void *dst, size_t outer, size_t rows, size_t cols, size_t elsize)
 {
-    size_t o, r0, c0, r, c;
+    int alias = (cols >= 8 && ((rows * elsize) & (PCODEC_ALIAS_BYTES - 1)) == 0);
 
     switch (elsize) {
         case 1:
-            PCODEC_TRANSPOSE_T(uint8_t);
+            if (alias)
+                transpose_tiled_u8((const uint8_t *)src, (uint8_t *)dst, outer, rows, cols);
+            else
+                transpose_direct_u8((const uint8_t *)src, (uint8_t *)dst, outer, rows, cols);
             break;
         case 2:
-            PCODEC_TRANSPOSE_T(uint16_t);
+            if (alias)
+                transpose_tiled_u16((const uint16_t *)src, (uint16_t *)dst, outer, rows, cols);
+            else
+                transpose_direct_u16((const uint16_t *)src, (uint16_t *)dst, outer, rows, cols);
             break;
         case 4:
-            PCODEC_TRANSPOSE_T(uint32_t);
+            if (alias)
+                transpose_tiled_u32((const uint32_t *)src, (uint32_t *)dst, outer, rows, cols);
+            else
+                transpose_direct_u32((const uint32_t *)src, (uint32_t *)dst, outer, rows, cols);
             break;
         case 8:
-            PCODEC_TRANSPOSE_T(uint64_t);
+            if (alias)
+                transpose_tiled_u64((const uint64_t *)src, (uint64_t *)dst, outer, rows, cols);
+            else
+                transpose_direct_u64((const uint64_t *)src, (uint64_t *)dst, outer, rows, cols);
             break;
         default: {
             const unsigned char *s = (const unsigned char *)src;
             unsigned char       *d = (unsigned char *)dst;
+            size_t               o, r, c;
             for (o = 0; o < outer; o++, s += rows * cols * elsize, d += rows * cols * elsize)
                 for (r = 0; r < rows; r++)
                     for (c = 0; c < cols; c++)

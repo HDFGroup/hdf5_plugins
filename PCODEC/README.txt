@@ -48,6 +48,18 @@ channel's samples along time. Chunks can keep any shape. In h5py:
 With the axis set, a raw chunk read with H5Dread_chunk is a pcodec
 standalone file of the reordered chunk (dimension k-1 moved last).
 
+Reordering along an earlier axis helps most on independent 2-D
+(time, channel) matrices, where each channel varies smoothly in time while
+adjacent channels are unrelated (for example, ~20% smaller chunks on
+multi-channel telemetry and up to ~27% on multi-horizon forecasts at
+level 8). On spatially correlated 3-D (time, lat, lon) grids such as
+weather forecasts, moving time last (axis = 1) is strongly variable-
+dependent: it can shrink variables with smoother temporal than spatial
+variation (e.g. -25% on 2 m temperature in (32, 190, 228) grids) while
+making spatially smoother fields significantly larger (e.g. +69% to +156%
+on pressure, cloud cover, and radiation). Benchmark each variable before
+enabling axis > 0 on multi-dimensional spatial grids.
+
 Building
 --------
 The filter is built from the top-level hdf5_plugins project with

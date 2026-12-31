@@ -407,6 +407,29 @@ test_size_changing_filter(hid_t file_id)
     H5Dclose(dset_id);
 }
 
+/* Exercise the padded stack-tile transpose path (destination row stride a
+ * multiple of 2 KiB, cols >= 8) across all element sizes, both full 16x16
+ * tiles and partial tails, and multiple outer slabs. */
+static void
+test_aliasing_transpose(hid_t file_id)
+{
+    static unsigned char noise[NELMTS_MAX * 8];
+    const hsize_t        d8[2]  = {2048, 10};
+    const hsize_t        d16[2] = {1024, 10};
+    const hsize_t        d32[2] = {512, 10};
+    const hsize_t        d64[2] = {256, 16};
+    const hsize_t        d3d[3] = {2, 256, 8};
+    const unsigned int   cd1[3] = {8, 0, 1};
+    const unsigned int   cd2[3] = {8, 0, 2};
+
+    fill_noise(noise, sizeof(noise));
+    round_trip(file_id, "alias_u8", H5T_STD_U8LE, 2, d8, d8, 3, cd1, noise);
+    round_trip(file_id, "alias_u16", H5T_STD_U16LE, 2, d16, d16, 3, cd1, noise);
+    round_trip(file_id, "alias_f32", H5T_IEEE_F32LE, 2, d32, d32, 3, cd1, noise);
+    round_trip(file_id, "alias_f64", H5T_IEEE_F64LE, 2, d64, d64, 3, cd1, noise);
+    round_trip(file_id, "alias_f64_3d", H5T_IEEE_F64LE, 3, d3d, d3d, 3, cd2, noise);
+}
+
 int
 main(void)
 {
@@ -430,6 +453,7 @@ main(void)
     test_huge_chunk_dimension();
     test_short_chunk(file_id);
     test_size_changing_filter(file_id);
+    test_aliasing_transpose(file_id);
 
     H5Fclose(file_id);
     H5Pclose(fapl_id);
