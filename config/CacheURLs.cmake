@@ -143,6 +143,20 @@ set (ZFP_TGZ_NAME "zfp-1.0.1.tar.gz" CACHE STRING "Use ZFP from compressed file"
 
 set (ZFP_PACKAGE_NAME "zfp" CACHE STRING "Name of ZFP package" FORCE)
 
+############################# pcodec ##############################################
+
+set (HDF5_PCODEC_VERSION "1.1.0" CACHE INTERNAL "Version of pcodec to use when building from external source")
+set (PCODEC_GIT_URL "https://github.com/pcodec/pcodec.git" CACHE STRING "Use pcodec from GitHub repository" FORCE)
+# Commit of tag v1.1.0; change it together with HDF5_PCODEC_VERSION
+set (PCODEC_GIT_BRANCH "027bdb4dda4c291c4b4042636458c9932b432971" CACHE STRING "" FORCE)
+
+set (PCODEC_PACKAGE_NAME "pcodec" CACHE STRING "Name of pcodec package" FORCE)
+
+# Corrosion integrates cargo (Rust) builds into CMake; used to build pcodec
+set (CORROSION_GIT_URL "https://github.com/corrosion-rs/corrosion.git" CACHE STRING "Corrosion repository" FORCE)
+# Commit of tag v0.6.1
+set (CORROSION_GIT_BRANCH "1499b14e4906a2890f5cee1547c8848db261753d" CACHE STRING "" FORCE)
+
 ############################# zstd ################################################
 
 set (HDF5_ZSTD_VERSION "1.5.7" CACHE INTERNAL "Version of Zstd to use when building from external source")

@@ -158,6 +158,7 @@ jobs:
             -DENABLE_LZF=ON \
             -DENABLE_ZFP=ON \
             -DENABLE_ZSTD=ON \
+            -DENABLE_PCODEC=ON \
             -DENABLE_BITGROOM=ON \
             -DENABLE_GRANULAR_BITROUND=ON \
             -DENABLE_BITROUND=ON \
